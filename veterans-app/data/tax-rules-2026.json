@@ -1,0 +1,201 @@
+{
+  "year": 2026,
+  "reviewed_on": "2026-12-03",
+  "federal": {
+    "brackets": {
+      "single": [
+        [
+          12400,
+          0.1
+        ],
+        [
+          50400,
+          0.12
+        ],
+        [
+          105700,
+          0.22
+        ],
+        [
+          201775,
+          0.24
+        ],
+        [
+          256225,
+          0.32
+        ],
+        [
+          640600,
+          0.35
+        ],
+        [
+          null,
+          0.37
+        ]
+      ],
+      "married": [
+        [
+          24800,
+          0.1
+        ],
+        [
+          100800,
+          0.12
+        ],
+        [
+          211400,
+          0.22
+        ],
+        [
+          403550,
+          0.24
+        ],
+        [
+          512450,
+          0.32
+        ],
+        [
+          768700,
+          0.35
+        ],
+        [
+          null,
+          0.37
+        ]
+      ],
+      "head": [
+        [
+          17700,
+          0.1
+        ],
+        [
+          67450,
+          0.12
+        ],
+        [
+          105700,
+          0.22
+        ],
+        [
+          201775,
+          0.24
+        ],
+        [
+          256225,
+          0.32
+        ],
+        [
+          640600,
+          0.35
+        ],
+        [
+          null,
+          0.37
+        ]
+      ],
+      "separate": [
+        [
+          12400,
+          0.1
+        ],
+        [
+          50400,
+          0.12
+        ],
+        [
+          105700,
+          0.22
+        ],
+        [
+          201775,
+          0.24
+        ],
+        [
+          256225,
+          0.32
+        ],
+        [
+          384350,
+          0.35
+        ],
+        [
+          null,
+          0.37
+        ]
+      ]
+    },
+    "std": {
+      "single": 16100,
+      "married": 32200,
+      "head": 24150,
+      "separate": 16100
+    },
+    "ss": {
+      "rate": 0.062,
+      "wageBase": 184500
+    },
+    "medicare": {
+      "rate": 0.0145,
+      "addlRate": 0.009,
+      "addlThreshold": 200000
+    },
+    "k401Limit": 24500,
+    "hsaLimit": {
+      "single": 4400,
+      "family": 8750
+    }
+  },
+  "virginia": {
+    "name": "Virginia",
+    "slug": "virginia",
+    "asof": 2026,
+    "brackets": {
+      "single": [
+        [
+          3000,
+          0.02
+        ],
+        [
+          5000,
+          0.03
+        ],
+        [
+          17000,
+          0.05
+        ],
+        [
+          null,
+          0.0575
+        ]
+      ]
+    },
+    "std": {
+      "single": 8750,
+      "married": 17500,
+      "head": 8750,
+      "separate": 8750
+    },
+    "exemption": {
+      "single": 930,
+      "married": 1860,
+      "head": 930,
+      "separate": 930
+    },
+    "filing_threshold": {
+      "single": 11950,
+      "married": 23900,
+      "head": 11950
+    }
+  },
+  "sources": {
+    "Federal brackets and standard deduction": "https://www.irs.gov/irb/2025-45_IRB",
+    "Social Security": "https://www.ssa.gov/OACT/COLA/cbb.html",
+    "Medicare": "https://www.irs.gov/taxtopics/tc560",
+    "401(k) limit": "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits",
+    "HSA limit": "https://www.irs.gov/irb/2025-21_IRB",
+    "Virginia standard deduction": "https://www.tax.virginia.gov/news/new-virginia-tax-laws",
+    "Virginia brackets": "https://www.tax.virginia.gov/miscellaneous-filing",
+    "Virginia exemptions and filing threshold": "https://law.lis.virginia.gov/vacodefull/title58.1/chapter3/article2/",
+    "VA benefit tax treatment": "https://www.irs.gov/individuals/veterans-tax-information-and-services"
+  }
+}
