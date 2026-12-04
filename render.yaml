@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: veteran-benefits-savings
+    runtime: python
+    plan: free
+    rootDir: veterans-app
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run --frozen marimo run app.py --host 0.0.0.0 --port $PORT --headless
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.0
