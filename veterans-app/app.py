@@ -20,11 +20,13 @@ def _():
     from housing import HOUSING_SOURCE, fetch_housing_reference, housing_cents
     from payroll import FILING_STATUSES, TAX_RULES, monthly_cents, salary_estimate
     from expenses import add_expense, combine_expenses, expense_error, remove_expense
+    from locations import STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip
     return (FILING_STATUSES, GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES,
             VA_SOURCE, alt, budget_totals, compensation_cents, dollars,
             fetch_housing_reference, housing_cents, html, mo, monthly_cents,
             open_database, pl, reference_counts, salary_estimate, search_offers, to_cents,
-            add_expense, combine_expenses, expense_error, remove_expense)
+            add_expense, combine_expenses, expense_error, remove_expense,
+            STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip)
 
 
 @app.cell
@@ -44,6 +46,27 @@ def _(mo):
 
 
 @app.cell
+def _(STATE_OPTIONS, mo):
+    tax_zip = mo.ui.text(value="", label="Home/work ZIP for taxes", placeholder="Five digits, e.g., 02457")
+    tax_state_override = mo.ui.dropdown(options=STATE_OPTIONS, value="Use ZIP result", label="State override (optional)")
+    return tax_state_override, tax_zip
+
+
+@app.cell
+def _(STATE_DATA, state_for_zip, tax_state_override, tax_zip):
+    tax_state = None
+    tax_location_message = ""
+    try:
+        tax_state = state_for_zip(tax_zip.value, tax_state_override.value)
+        tax_location_message = "Tax state: " + STATE_DATA["states"][tax_state]["name"]
+        if tax_state_override.value:
+            tax_location_message += " (selected override)"
+    except ValueError as _error:
+        tax_location_message = str(_error)
+    return tax_location_message, tax_state
+
+
+@app.cell
 def _(FILING_STATUSES, mo):
     pay_mode = mo.ui.dropdown(options=["Calculate from annual salary", "Enter actual take-home pay"],
                               value="Calculate from annual salary", label="Pay source for budget")
@@ -59,12 +82,13 @@ def _(FILING_STATUSES, mo):
 
 @app.cell
 def _(actual_pay, filing, health, hsa, monthly_cents, pay_mode, posttax,
-      retirement, salary, salary_estimate, to_cents):
+      retirement, salary, salary_estimate, tax_state, to_cents):
     payroll = None
     pay_error = ""
     try:
         payroll = salary_estimate(salary.value or 0, filing.value, retirement.value or 0,
-                                  health.value or 0, hsa.value or 0, posttax.value or 0)
+                                  health.value or 0, hsa.value or 0, posttax.value or 0,
+                                  state_code=tax_state)
     except ValueError as _error:
         pay_error = str(_error)
     salary_income_cents = None if payroll is None else monthly_cents(payroll["net_cents"])
@@ -79,18 +103,19 @@ def _(dollars, mo, monthly_cents, pay_error, payroll):
     if payroll is not None:
         _labels = {"gross_cents": "Gross salary", "retirement_cents": "Traditional 401(k)",
                    "health_cents": "Pretax health premiums", "hsa_cents": "Payroll HSA",
-                   "federal_cents": "Federal income tax", "state_cents": "Virginia income tax",
+                   "federal_cents": "Federal income tax", "state_cents": payroll["state_name"] + " base income-tax estimate",
                    "social_cents": "Social Security", "medicare_cents": "Medicare",
                    "posttax_cents": "After-tax payroll deductions", "net_cents": "Take-home pay"}
         _rows = [{"Item": _label, "Annual": dollars(payroll[_key]),
                   "Monthly average": dollars(monthly_cents(payroll[_key]))}
                  for _key, _label in _labels.items()]
         payroll_summary = mo.vstack([
-            mo.hstack([mo.stat(dollars(monthly_cents(payroll["net_cents"])), label="Monthly take-home estimate"),
+            mo.hstack([mo.stat(dollars(monthly_cents(payroll["net_cents"])), label="Monthly base take-home estimate"),
                        mo.stat(dollars(payroll["taxes_cents"]), label="Annual taxes"),
                        mo.stat(dollars(payroll["pretax_cents"]), label="Annual pretax deductions")], wrap=True),
             mo.ui.table(_rows, selection=None, pagination=False, show_column_summaries=False),
-            mo.md(f"Federal taxable income: **{dollars(payroll['federal_taxable_cents'])}**. Virginia taxable income: **{dollars(payroll['state_taxable_cents'])}**. Monthly rows are rounded separately."),
+            mo.md(f"Federal taxable income: **{dollars(payroll['federal_taxable_cents'])}**. State taxable base: **{dollars(payroll['state_taxable_cents'])}**. State table year: **{payroll['state_year'] or 'select a ZIP'}**. Monthly rows are rounded separately."),
+            mo.callout(mo.md(" ".join(payroll["state_notes"])), kind="info") if payroll["state_notes"] else mo.md(""),
         ])
     return (payroll_summary,)
 
@@ -248,21 +273,25 @@ def _(database, html, mo, offer_category, offer_method, offer_search, search_off
 
 
 @app.cell(hide_code=True)
-def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay,
+def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE, ZIP_SOURCE, actual_pay,
       award, children, custom_expense_form, custom_expense_list, database, dollars, estimated_va, expense_chart, expense_inputs,
       filing, health, housing, housing_amount_cents, housing_form, housing_mode,
       housing_status, hsa, income_mode, matched_offers, mo, monthly_cents,
       monthly_expenses, monthly_totals, monthly_va, offer_category, offer_method, offer_search,
       offers_table, other_income, parents, pay_mode, payroll, payroll_summary,
-      posttax, rating, reference_counts, retirement, salary, salary_income_cents, spouse):
+      posttax, rating, reference_counts, retirement, salary, salary_income_cents, spouse,
+      tax_location_message, tax_state_override, tax_zip):
     _salary_tab = mo.vstack([
-        mo.md("## Wages & taxes — 2026 Virginia\nEstimate a full year with one W-2 earner under 50, the standard deduction, and no tax credits or itemized deductions. Joint filing assumes a spouse with no other income; head-of-household eligibility must be met. Virginia exemptions cover yourself (and spouse for joint filing), with no dependent exemptions included."),
+        mo.md("## Wages & taxes - 2026\nEnter your home/work ZIP to select a state. This is a full-year, same-state estimate for one W-2 earner under 50. Joint filing assumes a non-earning spouse. It uses standard deductions and basic personal exemptions where modeled, with no dependent or veteran exemptions. **State figures are simplified base estimates before credits, some income-related adjustments, local taxes, and state payroll programs.** Use actual take-home pay for paystub-based budgeting."),
+        mo.hstack([tax_zip, tax_state_override], wrap=True, justify="start"),
+        mo.callout(mo.md(tax_location_message), kind="info"),
+        mo.md("ZIP lookup stays in the app. For a missing, new, or APO/FPO ZIP, select your tax state in the override field. If you live/work in different states or moved midyear, use actual take-home pay."),
         pay_mode, mo.hstack([salary, filing], wrap=True, justify="start"), retirement,
-        mo.md("Traditional 401(k) reduces income taxes; it does not reduce Social Security or Medicare. Roth contributions belong in after-tax deductions."),
+        mo.md("Traditional 401(k) reduces federal income taxes; state treatment can differ. It does not reduce Social Security or Medicare. Roth contributions belong in after-tax deductions."),
         health, hsa, posttax,
         mo.md("Health and HSA entries must be eligible pretax payroll deductions. HSA assumes full-year self-only eligibility and no employer or outside contributions. Leave HSA at zero if ineligible. These amounts are **annual**; avoid counting the same deductions again under living expenses."),
         payroll_summary, actual_pay,
-        mo.md("The budget uses estimated take-home unless you select actual pay. Taxes estimate annual liability before credits, averaged over 12 months. Your W-4, pay frequency, credits, other income, and employer Medicare withholding can change your paycheck. This version supports **Virginia, tax year 2026**; it is not a 2027 projection."),
+        mo.md("The budget uses the base take-home estimate unless you select actual pay. Federal/state estimates are averaged over 12 months. Actual withholding and final tax can differ because of credits, phase-outs, other income, local taxes, state payroll programs, and employer Medicare withholding. Tables target **2026**, with an older state table year shown when applicable; this is not a 2027 projection. State table attribution: [paysums.com](https://paysums.com/open-data/), CC BY 4.0, adapted with documented official-source corrections."),
     ], gap=1.5)
     _picture = mo.callout(mo.md("Budget incomplete. Resolve salary inputs or the housing lookup, or choose actual payments."), kind="warn")
     if monthly_totals is not None:
@@ -273,7 +302,7 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay
         ], wrap=True), mo.md(f"Pay **{dollars(salary_income_cents)}** + VA **{dollars(round(monthly_va * 100))}** + GI Bill housing **{dollars(housing_amount_cents)}** + additional income **{dollars(round((other_income.value or 0) * 100))}**. VA compensation and GI Bill housing stay outside taxable salary.")]
         if pay_mode.value == "Calculate from annual salary" and payroll is not None:
             _allocated = monthly_cents(payroll["pretax_cents"] + payroll["taxes_cents"] + payroll["posttax_cents"]) + monthly_totals["expense_cents"]
-            _picture_items.append(mo.md(f"Monthly taxes: **{dollars(monthly_cents(payroll['taxes_cents']))}**; pretax savings/premiums: **{dollars(monthly_cents(payroll['pretax_cents']))}**; after-tax payroll deductions: **{dollars(monthly_cents(payroll['posttax_cents']))}**. **Total allocated including living costs: {dollars(_allocated)}**. Payroll items are already deducted from spendable income."))
+            _picture_items.append(mo.md(f"Monthly taxes: **{dollars(monthly_cents(payroll['taxes_cents']))}**; pretax savings/premiums: **{dollars(monthly_cents(payroll['pretax_cents']))}**; after-tax payroll deductions: **{dollars(monthly_cents(payroll['posttax_cents']))}**. **Total allocated including living costs: {dollars(_allocated)}**. Payroll items shown are already deducted from spendable income. Salary uses a simplified state estimate; local taxes and state payroll programs are excluded."))
         _picture = mo.vstack(_picture_items)
     _housing_controls = housing
     if housing_mode.value == "Look up VA housing rate":
@@ -315,7 +344,8 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay
     ## Sources and scope
     - **VA compensation:** [{RATE_LABEL}]({VA_SOURCE}). Published reference snapshot, reviewed December 3, 2026; not automatically refreshed.
     - **GI Bill:** VA's public GI Bill Comparison Tool data service supplies ZIP rates and national averages on form submission. Results show their data year and retrieval date. Failed lookups pause budget totals; actual-payment entry remains available.
-    - **Taxes:** Public 2026 federal/Virginia rules reviewed {TAX_RULES['reviewed_on']}, adapted from our earlier take-home-pay calculator. Bundled rules, not a live personal tax-record connection.
+    - **Taxes:** Public federal/state reference rules reviewed {TAX_RULES['reviewed_on']}, adapted from our earlier take-home-pay calculator. Bundled base-estimate rules, not a live tax-record connection. State compilation: [paysums.com, 2026 tax tables](https://paysums.com/open-data/) (CC BY 4.0), with corrections and limitations in the project guide. State table year is shown with each estimate. Credits, local taxes, state payroll programs, and some phase-outs/adjustments are excluded.
+    - **Tax ZIP lookup:** [GeoNames postal data](https://www.geonames.org/export/zip/) (CC BY 3.0), adapted to {ZIP_SOURCE["zip_codes"]:,} ZIP/state mappings and bundled locally. ZIPs select the state, not local tax jurisdiction. No tax ZIP or salary is sent to an outside service.
     - **Discounts:** {reference_counts(database)['offers']} public summaries with source links and review dates.
 
     {_tax_links}

@@ -84,8 +84,9 @@ print("Housing: eligibility/pursuit, half-time exclusion, partial month/break, o
 
 notebook = runpy.run_path(str(Path(__file__).parent / "app.py"))["app"]
 _, defaults = notebook.run()
-salary_keys = ["actual_pay", "filing", "health", "hsa", "pay_mode", "posttax", "retirement", "salary"]
+salary_keys = ["actual_pay", "filing", "health", "hsa", "pay_mode", "posttax", "retirement", "salary", "tax_zip", "tax_state_override"]
 salary_inputs = {key: defaults[key] for key in salary_keys}
+salary_inputs["tax_zip"]._update("22923")
 salary_inputs["salary"]._update(80000)
 salary_inputs["retirement"]._update(5)
 salary_inputs["health"]._update(1200)
