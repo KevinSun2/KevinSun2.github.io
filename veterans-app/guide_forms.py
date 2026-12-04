@@ -10,6 +10,7 @@ BENEFIT_FIELDS = ["income_mode", "rating", "spouse", "parents", "children", "awa
 EXPENSE_NAMES = ["Housing", "Utilities", "Food", "Transportation", "Insurance"]
 PAY_MODES = ["Calculate from annual salary", "Enter actual take-home pay"]
 VA_MODES = ["Estimate from rating", "Enter my award amount"]
+SALARY_FIELDS = ["tax_zip", "tax_state_override", "salary", "filing", "retirement", "health", "hsa", "posttax"]
 
 
 def choice_label(options, value, default):
@@ -19,15 +20,24 @@ def choice_label(options, value, default):
     return default
 
 
+def batch_fields(mo, fields):
+    """Render friendly input labels without the dictionary's internal keys."""
+    template = []
+    for name in fields:
+        template.append("{" + name + "}")
+    return mo.ui.batch(mo.md("\n\n".join(template)), fields)
+
+
 def answer_widgets(mo, section, current):
     fields = {}
     if section == "pay":
-        fields["pay_mode"] = mo.ui.dropdown(options=PAY_MODES, value=current.get("pay_mode", PAY_MODES[0]), label="Pay source")
+        if current.get("pay_mode", PAY_MODES[0]) == PAY_MODES[1]:
+            fields["actual_pay"] = mo.ui.number(start=0, step=0.01, value=current.get("actual_pay", 0), label="Monthly take-home from your paystub ($)")
+            return fields
         fields["tax_zip"] = mo.ui.text(value=current.get("tax_zip", ""), label="Home/work ZIP for taxes")
         fields["tax_state_override"] = mo.ui.dropdown(options=STATE_OPTIONS, value=choice_label(STATE_OPTIONS, current.get("tax_state_override", ""), "Use ZIP result"), label="State override (optional)")
         fields["filing"] = mo.ui.dropdown(options=FILING_STATUSES, value=choice_label(FILING_STATUSES, current.get("filing", "single"), "Single"), label="Filing status")
-        fields["salary"] = mo.ui.number(start=0, step=100, value=current.get("salary", 0), label="Annual gross salary ($); used only in salary mode")
-        fields["actual_pay"] = mo.ui.number(start=0, step=0.01, value=current.get("actual_pay", 0), label="Actual monthly take-home ($); used only in actual-pay mode")
+        fields["salary"] = mo.ui.number(start=0, step=100, value=current.get("salary", 0), label="Annual gross salary ($)")
         fields["retirement"] = mo.ui.number(start=0, stop=100, step=0.1, value=current.get("retirement", 0), label="Traditional 401(k) (%)")
         for name, label in [("health", "Annual pretax payroll health premiums ($)"),
                             ("hsa", "Annual eligible self-only payroll HSA ($)"),
@@ -49,18 +59,44 @@ def answer_widgets(mo, section, current):
     return fields
 
 
+def validate_frontend_answers(section, values, pay_mode=None):
+    """Form validation receives raw dropdown labels before marimo converts them."""
+    if not isinstance(values, dict):
+        return "Complete the fields before continuing."
+    converted = dict(values)
+    choices = {"pay_mode": {name: name for name in PAY_MODES},
+               "tax_state_override": STATE_OPTIONS, "filing": FILING_STATUSES,
+               "income_mode": {name: name for name in VA_MODES},
+               "rating": {str(value): value for value in range(0, 101, 10)},
+               "parents": {str(value): value for value in (0, 1, 2)}}
+    for name, options in choices.items():
+        if name not in converted:
+            continue
+        raw = converted[name]
+        if isinstance(raw, list):
+            if len(raw) != 1 or not isinstance(raw[0], str) or raw[0] not in options:
+                return "Choose a valid option for " + name.replace("_", " ") + "."
+            converted[name] = options[raw[0]]
+    if pay_mode is not None:
+        converted["pay_mode"] = pay_mode
+    return validate_answers(section, converted)
+
+
 def validate_answers(section, values):
     try:
         if not isinstance(values, dict):
             return "Complete the fields before continuing."
         if section == "pay":
-            if set(values) != set(PAY_FIELDS) or values["pay_mode"] not in PAY_MODES:
-                return "Choose a valid pay source and complete all pay fields."
-            to_cents(values["actual_pay"])
+            if values.get("pay_mode") not in PAY_MODES or not set(values).issubset(PAY_FIELDS):
+                return "Choose a valid pay source."
             if values["pay_mode"] == PAY_MODES[0]:
+                if not set(SALARY_FIELDS).issubset(values):
+                    return "Complete the salary and deduction fields."
                 state = state_for_zip(values["tax_zip"], values["tax_state_override"]) if values["salary"] else None
                 salary_estimate(values["salary"], values["filing"], values["retirement"],
                                 values["health"], values["hsa"], values["posttax"], state_code=state)
+            else:
+                to_cents(values.get("actual_pay"))
         elif section == "benefits":
             if set(values) != set(BENEFIT_FIELDS) or values["income_mode"] not in VA_MODES:
                 return "Complete the VA and housing fields."
@@ -113,6 +149,10 @@ def review_rows(answers):
     rows = []
     for section in ("pay", "benefits", "expenses"):
         for name, value in answers.get(section, {}).items():
+            if section == "pay":
+                active = SALARY_FIELDS if answers[section]["pay_mode"] == PAY_MODES[0] else ["actual_pay"]
+                if name != "pay_mode" and name not in active:
+                    continue
             shown = str(value)
             if name in money or section == "expenses":
                 shown = dollars(to_cents(value))

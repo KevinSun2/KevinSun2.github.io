@@ -65,7 +65,12 @@ uv run python check_guide.py --live
 2. Leave **Also guide me through my budget** checked for the setup questions,
    or uncheck it for discount links only. AI chooses the next unfinished section
    and asks a short question. Existing manual entries prefill the local forms.
-3. Confirm your pay, benefits, and monthly expenses. Zero is a confirmed answer
+3. Choose a pay source before filling the pay form. Salary mode asks only for
+   gross salary, tax settings, and deductions, and calculates a monthly take-home
+   preview after confirmation. Paystub mode asks only for known monthly take-home.
+   Internal field names are not displayed. Form validation converts dropdown
+   labels before checking the financial inputs.
+   Confirm your pay, benefits, and monthly expenses. Zero is a confirmed answer
    only after you submit; the model never invents missing amounts. Guided housing
    uses an expected/actual monthly payment; the full VA ZIP lookup remains in
    Income & benefits. The forms enforce the same calculator limits.

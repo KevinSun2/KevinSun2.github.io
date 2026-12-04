@@ -21,7 +21,7 @@ def _():
     from payroll import FILING_STATUSES, TAX_RULES, monthly_cents, salary_estimate
     from expenses import add_expense, combine_expenses, expense_error, remove_expense
     from locations import STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip
-    from guide_forms import choice_label
+    from guide_forms import batch_fields, choice_label
     from guide_ui import guide_actions, guide_panel, initial_guide_state
     return (FILING_STATUSES, GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES,
             VA_SOURCE, alt, budget_totals, compensation_cents, dollars,
@@ -29,7 +29,7 @@ def _():
             open_database, pl, reference_counts, salary_estimate, search_offers, to_cents,
             add_expense, combine_expenses, expense_error, remove_expense,
             STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip,
-            choice_label, guide_actions, guide_panel, initial_guide_state)
+            batch_fields, choice_label, guide_actions, guide_panel, initial_guide_state)
 
 
 @app.cell
@@ -144,7 +144,7 @@ def _(dollars, mo, monthly_cents, pay_error, payroll):
 
 
 @app.cell
-def _(get_setup_defaults, mo):
+def _(batch_fields, get_setup_defaults, mo):
     _seed = get_setup_defaults()
     _housing_seed = _seed.get("housing_form") or {}
     rating = mo.ui.dropdown(options=list(range(0, 101, 10)), value=_seed.get("rating", 0), label="Combined VA rating (%)")
@@ -155,7 +155,7 @@ def _(get_setup_defaults, mo):
     award = mo.ui.number(start=0, step=0.01, value=_seed.get("award", 0), label="Actual monthly VA award ($)")
     housing_mode = mo.ui.dropdown(options=["Enter actual payment", "Look up VA housing rate"], value=_seed.get("housing_mode", "Enter actual payment"), label="GI Bill housing source")
     housing = mo.ui.number(start=0, step=0.01, value=_seed.get("housing", 0), label="Actual GI Bill housing payment for this month ($)")
-    housing_form = mo.ui.dictionary({
+    housing_form = batch_fields(mo, {
         "zip": mo.ui.text(value=_housing_seed.get("zip", ""), label="School / training campus ZIP (five digits)"),
         "online": mo.ui.checkbox(value=_housing_seed.get("online", False), label="Online-only courses (ZIP not needed)"),
         "eligibility": mo.ui.dropdown(options=[50, 60, 70, 80, 90, 100], value=_housing_seed.get("eligibility", 100), label="GI Bill eligibility tier (%)"),
@@ -184,7 +184,7 @@ def _(mo):
 
 
 @app.cell
-def _(add_expense, expense_error, mo, remove_expense, set_custom_expenses):
+def _(add_expense, batch_fields, expense_error, mo, remove_expense, set_custom_expenses):
     def save_custom_expense(value):
         if value is not None:
             set_custom_expenses(lambda rows: add_expense(rows, value["name"], value["amount"]))
@@ -192,7 +192,7 @@ def _(add_expense, expense_error, mo, remove_expense, set_custom_expenses):
     def delete_custom_expense(expense_id):
         set_custom_expenses(lambda rows: remove_expense(rows, expense_id))
 
-    custom_expense_form = mo.ui.dictionary({
+    custom_expense_form = batch_fields(mo, {
         "name": mo.ui.text(value="", label="Expense name", placeholder="e.g., Pet care or Gym membership", full_width=True),
         "amount": mo.ui.number(start=0, step=0.01, value=0, label="Monthly amount ($)"),
     }).form(submit_button_label="Add additional expense", clear_on_submit=True,
@@ -349,18 +349,24 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE
       offers_table, other_income, parents, pay_mode, payroll, payroll_summary,
       posttax, rating, reference_counts, retirement, salary, salary_income_cents, spouse,
       tax_location_message, tax_state_override, tax_zip, get_active_tab, set_active_tab):
-    _salary_tab = mo.vstack([
+    _salary_inputs = mo.vstack([
         mo.md("## Wages & taxes - 2026\nEnter your home/work ZIP to select a state. This is a full-year, same-state estimate for one W-2 earner under 50. Joint filing assumes a non-earning spouse. It uses standard deductions and basic personal exemptions where modeled, with no dependent or veteran exemptions. **State figures are simplified base estimates before credits, some income-related adjustments, local taxes, and state payroll programs.** Use actual take-home pay for paystub-based budgeting."),
         mo.hstack([tax_zip, tax_state_override], wrap=True, justify="start"),
         mo.callout(mo.md(tax_location_message), kind="info"),
         mo.md("ZIP lookup stays in the app. For a missing, new, or APO/FPO ZIP, select your tax state in the override field. If you live/work in different states or moved midyear, use actual take-home pay."),
-        pay_mode, mo.hstack([salary, filing], wrap=True, justify="start"), retirement,
+        mo.hstack([salary, filing], wrap=True, justify="start"), retirement,
         mo.md("Traditional 401(k) reduces federal income taxes; state treatment can differ. It does not reduce Social Security or Medicare. Roth contributions belong in after-tax deductions."),
         health, hsa, posttax,
         mo.md("Health and HSA entries must be eligible pretax payroll deductions. HSA assumes full-year self-only eligibility and no employer or outside contributions. Leave HSA at zero if ineligible. These amounts are **annual**; avoid counting the same deductions again under living expenses."),
-        payroll_summary, actual_pay,
+        payroll_summary,
         mo.md("The budget uses the base take-home estimate unless you select actual pay. Federal/state estimates are averaged over 12 months. Actual withholding and final tax can differ because of credits, phase-outs, other income, local taxes, state payroll programs, and employer Medicare withholding. Tables target **2026**, with an older state table year shown when applicable; this is not a 2027 projection. State table attribution: [paysums.com](https://paysums.com/open-data/), CC BY 4.0, adapted with documented official-source corrections."),
     ], gap=1.5)
+    if pay_mode.value == "Enter actual take-home pay":
+        _salary_inputs = mo.vstack([
+            mo.md("## Use your paystub\nEnter the monthly take-home amount you already know. Choose **Calculate from annual salary** to have the app calculate it instead."),
+            actual_pay,
+        ], gap=1.5)
+    _salary_tab = mo.vstack([pay_mode, _salary_inputs], gap=1.5)
     _picture = mo.callout(mo.md("Budget incomplete. Resolve salary inputs or the housing lookup, or choose actual payments."), kind="warn")
     if monthly_totals is not None:
         _picture_items = [mo.hstack([

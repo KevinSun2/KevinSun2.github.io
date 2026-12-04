@@ -5,13 +5,14 @@ import runpy
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from ai_guide import (GuideError, build_request, cover_spending_goals, detect_goals, guide_step,
                       offer_candidates, selected_offers, validate_reply)
 from benefits import open_database
 from configure_ai import configure
-from guide_forms import merged_setup, validate_answers
+from guide_forms import merged_setup, validate_answers, validate_frontend_answers
 
 database = open_database()
 assert detect_goals("I am planning a vacation and new sneakers") == ["Travel", "Footwear"]
@@ -62,6 +63,14 @@ print("Key setup: ignore guard, key-only copying, and existing-key preservation 
 
 sent = []
 
+
+def submit_form(form, frontend):
+    # Exercise the same validation RPC the browser calls before submission.
+    # _update alone bypasses this step and missed the original dropdown bug.
+    error = form._validate(SimpleNamespace(value=frontend))
+    assert error is None, error
+    form._update(frontend)
+
 def fixture_client(request, key):
     sent.append(request)
     context = json.loads(request["messages"][1]["content"])
@@ -92,20 +101,29 @@ with patch("guide_ui.guide_step", side_effect=fixture_step):
     defaults["guide_controls"]["start_form"]._update({"request": "Vacation and sneakers. My private salary is 991234.", "goals": [], "guided": True})
     _, pay = app.run(defs={**states, **manual})
     assert states["get_guide_state"]()["plan"]["next_section"] == "pay"
-    pay["guide_controls"]["answer_form"]._update({
-        "pay_mode": ["Calculate from annual salary"], "tax_zip": "22923",
+    assert "actual_pay" not in pay["guide_controls"]["answer_form"].element.elements
+    calls_before_switch = len(sent)
+    pay["guide_controls"]["pay_mode"]._update(["Enter actual take-home pay"])
+    _, stub_mode = app.run(defs={**states, **manual})
+    assert set(stub_mode["guide_controls"]["answer_form"].element.elements) == {"actual_pay"}
+    assert stub_mode["guide_controls"]["answer_form"]._validate(SimpleNamespace(value={"actual_pay": 4000})) is None
+    stub_mode["guide_controls"]["pay_mode"]._update(["Calculate from annual salary"])
+    _, pay = app.run(defs={**states, **manual})
+    assert len(sent) == calls_before_switch  # changing a form option does not make an AI call
+    submit_form(pay["guide_controls"]["answer_form"], {
+        "tax_zip": "22923",
         "tax_state_override": ["Use ZIP result"], "filing": ["Single"], "salary": 80000,
-        "actual_pay": 0, "retirement": 5, "health": 1200, "hsa": 1000, "posttax": 0,
+        "retirement": 5, "health": 1200, "hsa": 1000, "posttax": 0,
     })
     _, benefits = app.run(defs={**states, **manual})
     assert states["get_guide_state"]()["plan"]["next_section"] == "benefits"
-    benefits["guide_controls"]["answer_form"]._update({
+    submit_form(benefits["guide_controls"]["answer_form"], {
         "income_mode": ["Estimate from rating"], "rating": ["60"], "spouse": False,
         "parents": ["0"], "children": 0, "award": 0, "housing": 1200, "other_income": 300,
     })
     _, expenses = app.run(defs={**states, **manual})
     assert states["get_guide_state"]()["plan"]["next_section"] == "expenses"
-    expenses["guide_controls"]["answer_form"]._update({"Housing": 1600, "Utilities": 100, "Food": 400, "Transportation": 150, "Insurance": 50})
+    submit_form(expenses["guide_controls"]["answer_form"], {"Housing": 1600, "Utilities": 100, "Food": 400, "Transportation": 150, "Insurance": 50})
     _, reviewed = app.run(defs={**states, **manual})
     assert states["get_guide_state"]()["plan"]["next_section"] == "done"
     assert reviewed["salary"].value == 0  # draft did not silently change budget fields

@@ -3,12 +3,16 @@
 import html
 
 from ai_guide import GOALS, GuideError, detect_goals, guide_step, local_step, selected_offers
-from guide_forms import answer_widgets, merged_setup, review_rows, validate_answers
+from guide_forms import (PAY_MODES, answer_widgets, batch_fields, merged_setup,
+                         review_rows, validate_answers, validate_frontend_answers)
+from benefits import dollars
+from locations import state_for_zip
+from payroll import monthly_cents, salary_estimate
 
 
 def initial_guide_state():
     return {"answers": {}, "goals": [], "guided": True, "plan": None,
-            "error": "", "requests": 0, "applied": False}
+            "error": "", "requests": 0, "applied": False, "pay_mode": None}
 
 
 def guide_actions(connection, get_state, set_state, capture_inputs, set_defaults):
@@ -68,11 +72,20 @@ def guide_actions(connection, get_state, set_state, capture_inputs, set_defaults
         state["requests"] = get_state()["requests"]
         set_state(state)
 
-    return {"start": start, "answer": answer, "apply": apply, "restart": restart}
+    def select_pay_mode(value):
+        if value not in PAY_MODES:
+            return
+        state = dict(get_state())
+        state["pay_mode"] = value
+        state["error"] = ""
+        set_state(state)
+
+    return {"start": start, "answer": answer, "apply": apply, "restart": restart,
+            "select_pay_mode": select_pay_mode}
 
 
 def guide_panel(mo, connection, state, actions, current):
-    start_form = mo.ui.dictionary({
+    start_form = batch_fields(mo, {
         "request": mo.ui.text(value="", full_width=True, label="What are you planning?",
                                placeholder="For example: a vacation and new sneakers"),
         "goals": mo.ui.multiselect(options=list(GOALS), value=state["goals"], label="Spending categories (optional)"),
@@ -83,7 +96,7 @@ def guide_panel(mo, connection, state, actions, current):
         mo.md("Your shopping text is interpreted locally into the categories shown below. Only those category labels, completed-section names, and public program descriptions go to OpenRouter. Your financial answers, ZIP, and original text stay here. Confirm zero for amounts that do not apply; I will not invent amounts for you."),
         start_form,
     ]
-    controls = {"start_form": start_form, "answer_form": None, "apply_button": None}
+    controls = {"start_form": start_form, "answer_form": None, "apply_button": None, "pay_mode": None}
     if state["plan"] is None:
         return mo.vstack(parts, gap=1.5), controls
     plan = state["plan"]
@@ -100,11 +113,30 @@ def guide_panel(mo, connection, state, actions, current):
                 defaults["expenses"] = state["answers"][section]
             else:
                 defaults.update(state["answers"][section])
+        pay_mode = None
+        if section == "pay":
+            pay_mode = state.get("pay_mode") or defaults.get("pay_mode", PAY_MODES[0])
+            defaults["pay_mode"] = pay_mode
+            mode_control = mo.ui.dropdown(options=PAY_MODES, value=pay_mode, label="Pay source",
+                                           on_change=actions["select_pay_mode"])
+            controls["pay_mode"] = mode_control
+            parts.append(mode_control)
+            if pay_mode == PAY_MODES[0]:
+                parts.append(mo.md("Enter gross salary and deductions below. The app calculates taxes and take-home pay; no take-home amount is required."))
         fields = answer_widgets(mo, section, defaults)
-        answer_form = mo.ui.dictionary(fields).form(
+
+        def submit_answers(value):
+            if value is None:
+                return
+            confirmed = dict(value)
+            if section == "pay":
+                confirmed["pay_mode"] = pay_mode
+            actions["answer"](section, confirmed)
+
+        answer_form = batch_fields(mo, fields).form(
             submit_button_label="Confirm these entries & continue",
-            validate=lambda value: validate_answers(section, value),
-            on_change=lambda value: actions["answer"](section, value),
+            validate=lambda value: validate_frontend_answers(section, value, pay_mode),
+            on_change=submit_answers,
         )
         controls["answer_form"] = answer_form
         if section == "benefits":
@@ -114,6 +146,12 @@ def guide_panel(mo, connection, state, actions, current):
         parts.append(answer_form)
     rows = review_rows(state["answers"])
     if rows:
+        pay = state["answers"].get("pay")
+        if pay and pay["pay_mode"] == PAY_MODES[0]:
+            tax_state = state_for_zip(pay["tax_zip"], pay["tax_state_override"]) if pay["salary"] else None
+            estimate = salary_estimate(pay["salary"], pay["filing"], pay["retirement"], pay["health"],
+                                       pay["hsa"], pay["posttax"], state_code=tax_state)
+            parts.append(mo.stat(dollars(monthly_cents(estimate["net_cents"])), label="Calculated monthly take-home estimate"))
         parts.append(mo.md("### Review your confirmed entries\nApplying changes the matching budget fields. Other manual inputs and custom expenses are kept."))
         parts.append(mo.ui.table(rows, selection=None, pagination=False, show_column_summaries=False))
         apply_button = mo.ui.button(label="Apply reviewed entries to my budget", kind="success", on_click=actions["apply"])
