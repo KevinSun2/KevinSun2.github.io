@@ -1,0 +1,10 @@
+[project]
+name = "veteran-benefits-savings"
+version = "0.1.0"
+description = "A veteran benefits budget planner and public military discount directory"
+requires-python = ">=3.14"
+dependencies = [
+    "marimo[sql]==0.24.2",
+    "altair>=5,<7",
+    "polars>=1,<3",
+]
