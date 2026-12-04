@@ -21,12 +21,15 @@ def _():
     from payroll import FILING_STATUSES, TAX_RULES, monthly_cents, salary_estimate
     from expenses import add_expense, combine_expenses, expense_error, remove_expense
     from locations import STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip
+    from guide_forms import choice_label
+    from guide_ui import guide_actions, guide_panel, initial_guide_state
     return (FILING_STATUSES, GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES,
             VA_SOURCE, alt, budget_totals, compensation_cents, dollars,
             fetch_housing_reference, housing_cents, html, mo, monthly_cents,
             open_database, pl, reference_counts, salary_estimate, search_offers, to_cents,
             add_expense, combine_expenses, expense_error, remove_expense,
-            STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip)
+            STATE_DATA, STATE_OPTIONS, ZIP_SOURCE, state_for_zip,
+            choice_label, guide_actions, guide_panel, initial_guide_state)
 
 
 @app.cell
@@ -46,9 +49,28 @@ def _(mo):
 
 
 @app.cell
-def _(STATE_OPTIONS, mo):
-    tax_zip = mo.ui.text(value="", label="Home/work ZIP for taxes", placeholder="Five digits, e.g., 02457")
-    tax_state_override = mo.ui.dropdown(options=STATE_OPTIONS, value="Use ZIP result", label="State override (optional)")
+def _(mo):
+    get_setup_defaults, set_setup_defaults = mo.state({}, allow_self_loops=True)
+    return get_setup_defaults, set_setup_defaults
+
+
+@app.cell
+def _(initial_guide_state, mo):
+    get_guide_state, set_guide_state = mo.state(initial_guide_state(), allow_self_loops=True)
+    return get_guide_state, set_guide_state
+
+
+@app.cell
+def _(mo):
+    get_active_tab, set_active_tab = mo.state("AI guide", allow_self_loops=True)
+    return get_active_tab, set_active_tab
+
+
+@app.cell
+def _(STATE_OPTIONS, choice_label, get_setup_defaults, mo):
+    _seed = get_setup_defaults()
+    tax_zip = mo.ui.text(value=_seed.get("tax_zip", ""), label="Home/work ZIP for taxes", placeholder="Five digits, e.g., 02457")
+    tax_state_override = mo.ui.dropdown(options=STATE_OPTIONS, value=choice_label(STATE_OPTIONS, _seed.get("tax_state_override", ""), "Use ZIP result"), label="State override (optional)")
     return tax_state_override, tax_zip
 
 
@@ -67,16 +89,17 @@ def _(STATE_DATA, state_for_zip, tax_state_override, tax_zip):
 
 
 @app.cell
-def _(FILING_STATUSES, mo):
+def _(FILING_STATUSES, choice_label, get_setup_defaults, mo):
+    _seed = get_setup_defaults()
     pay_mode = mo.ui.dropdown(options=["Calculate from annual salary", "Enter actual take-home pay"],
-                              value="Calculate from annual salary", label="Pay source for budget")
-    salary = mo.ui.number(start=0, step=100, value=0, label="Annual gross salary ($)")
-    filing = mo.ui.dropdown(options=FILING_STATUSES, value="Single", label="Tax filing status")
-    retirement = mo.ui.number(start=0, stop=100, step=0.1, value=0, label="Traditional pretax 401(k) (%)")
-    health = mo.ui.number(start=0, step=1, value=0, label="Annual pretax payroll health premiums ($)")
-    hsa = mo.ui.number(start=0, step=1, value=0, label="Annual self-only HSA through payroll ($)")
-    posttax = mo.ui.number(start=0, step=1, value=0, label="Annual after-tax payroll deductions ($)")
-    actual_pay = mo.ui.number(start=0, step=0.01, value=0, label="Actual monthly take-home pay ($)")
+                              value=_seed.get("pay_mode", "Calculate from annual salary"), label="Pay source for budget")
+    salary = mo.ui.number(start=0, step=100, value=_seed.get("salary", 0), label="Annual gross salary ($)")
+    filing = mo.ui.dropdown(options=FILING_STATUSES, value=choice_label(FILING_STATUSES, _seed.get("filing", "single"), "Single"), label="Tax filing status")
+    retirement = mo.ui.number(start=0, stop=100, step=0.1, value=_seed.get("retirement", 0), label="Traditional pretax 401(k) (%)")
+    health = mo.ui.number(start=0, step=1, value=_seed.get("health", 0), label="Annual pretax payroll health premiums ($)")
+    hsa = mo.ui.number(start=0, step=1, value=_seed.get("hsa", 0), label="Annual self-only HSA through payroll ($)")
+    posttax = mo.ui.number(start=0, step=1, value=_seed.get("posttax", 0), label="Annual after-tax payroll deductions ($)")
+    actual_pay = mo.ui.number(start=0, step=0.01, value=_seed.get("actual_pay", 0), label="Actual monthly take-home pay ($)")
     return actual_pay, filing, health, hsa, pay_mode, posttax, retirement, salary
 
 
@@ -121,33 +144,36 @@ def _(dollars, mo, monthly_cents, pay_error, payroll):
 
 
 @app.cell
-def _(mo):
-    rating = mo.ui.dropdown(options=list(range(0, 101, 10)), value=0, label="Combined VA rating (%)")
-    spouse = mo.ui.checkbox(value=False, label="Dependent spouse")
-    parents = mo.ui.dropdown(options=[0, 1, 2], value=0, label="Dependent parents")
-    children = mo.ui.number(start=0, stop=20, step=1, value=0, label="Dependent children under 18")
-    income_mode = mo.ui.dropdown(options=["Estimate from rating", "Enter my award amount"], value="Estimate from rating", label="VA income source")
-    award = mo.ui.number(start=0, step=0.01, value=0, label="Actual monthly VA award ($)")
-    housing_mode = mo.ui.dropdown(options=["Enter actual payment", "Look up VA housing rate"], value="Enter actual payment", label="GI Bill housing source")
-    housing = mo.ui.number(start=0, step=0.01, value=0, label="Actual GI Bill housing payment for this month ($)")
+def _(get_setup_defaults, mo):
+    _seed = get_setup_defaults()
+    _housing_seed = _seed.get("housing_form") or {}
+    rating = mo.ui.dropdown(options=list(range(0, 101, 10)), value=_seed.get("rating", 0), label="Combined VA rating (%)")
+    spouse = mo.ui.checkbox(value=_seed.get("spouse", False), label="Dependent spouse")
+    parents = mo.ui.dropdown(options=[0, 1, 2], value=_seed.get("parents", 0), label="Dependent parents")
+    children = mo.ui.number(start=0, stop=20, step=1, value=_seed.get("children", 0), label="Dependent children under 18")
+    income_mode = mo.ui.dropdown(options=["Estimate from rating", "Enter my award amount"], value=_seed.get("income_mode", "Estimate from rating"), label="VA income source")
+    award = mo.ui.number(start=0, step=0.01, value=_seed.get("award", 0), label="Actual monthly VA award ($)")
+    housing_mode = mo.ui.dropdown(options=["Enter actual payment", "Look up VA housing rate"], value=_seed.get("housing_mode", "Enter actual payment"), label="GI Bill housing source")
+    housing = mo.ui.number(start=0, step=0.01, value=_seed.get("housing", 0), label="Actual GI Bill housing payment for this month ($)")
     housing_form = mo.ui.dictionary({
-        "zip": mo.ui.text(value="", label="School / training campus ZIP (five digits)"),
-        "online": mo.ui.checkbox(value=False, label="Online-only courses (ZIP not needed)"),
-        "eligibility": mo.ui.dropdown(options=[50, 60, 70, 80, 90, 100], value=100, label="GI Bill eligibility tier (%)"),
-        "pursuit": mo.ui.number(start=0, stop=100, step=0.1, value=100, label="Unrounded rate of pursuit (%)"),
-        "days": mo.ui.number(start=0, stop=30, step=1, value=0, label="Payable days (VA 30-day month; 0 for a break)"),
-        "eligible": mo.ui.checkbox(value=False, label="I am an eligible Chapter 33 veteran, off active duty; first used benefits on/after Jan. 1, 2018"),
+        "zip": mo.ui.text(value=_housing_seed.get("zip", ""), label="School / training campus ZIP (five digits)"),
+        "online": mo.ui.checkbox(value=_housing_seed.get("online", False), label="Online-only courses (ZIP not needed)"),
+        "eligibility": mo.ui.dropdown(options=[50, 60, 70, 80, 90, 100], value=_housing_seed.get("eligibility", 100), label="GI Bill eligibility tier (%)"),
+        "pursuit": mo.ui.number(start=0, stop=100, step=0.1, value=_housing_seed.get("pursuit", 100), label="Unrounded rate of pursuit (%)"),
+        "days": mo.ui.number(start=0, stop=30, step=1, value=_housing_seed.get("days", 0), label="Payable days (VA 30-day month; 0 for a break)"),
+        "eligible": mo.ui.checkbox(value=_housing_seed.get("eligible", False), label="I am an eligible Chapter 33 veteran, off active duty; first used benefits on/after Jan. 1, 2018"),
     }).form(submit_button_label="Get VA housing rate", clear_on_submit=False)
-    other_income = mo.ui.number(start=0, step=0.01, value=0, label="Additional monthly take-home income, excluding pay above ($)")
+    other_income = mo.ui.number(start=0, step=0.01, value=_seed.get("other_income", 0), label="Additional monthly take-home income, excluding pay above ($)")
     return (award, children, housing, housing_form, housing_mode,
             income_mode, other_income, parents, rating, spouse)
 
 
 @app.cell
-def _(mo):
+def _(get_setup_defaults, mo):
+    _seed = get_setup_defaults().get("expenses", {})
     expense_inputs = {}
     for _category in ["Housing", "Utilities", "Food", "Transportation", "Insurance"]:
-        expense_inputs[_category] = mo.ui.number(start=0, step=0.01, value=0, label=f"{_category} ($)")
+        expense_inputs[_category] = mo.ui.number(start=0, step=0.01, value=_seed.get(_category, 0), label=f"{_category} ($)")
     return (expense_inputs,)
 
 
@@ -198,14 +224,15 @@ def _(combine_expenses, expense_inputs, get_custom_expenses):
 
 
 @app.cell
-def _(dollars, fetch_housing_reference, housing, housing_cents, housing_form, housing_mode, mo, to_cents):
+def _(dollars, fetch_housing_reference, get_setup_defaults, housing, housing_cents, housing_form, housing_mode, mo, to_cents):
     housing_amount_cents = to_cents(housing.value or 0)
     housing_status = mo.md("")
     if housing_mode.value == "Look up VA housing rate":
         housing_amount_cents = None
         housing_status = mo.callout(mo.md("Complete the housing form and submit it to include housing in your budget."), kind="info")
-        if housing_form.value is not None:
-            _form = housing_form.value
+        _submitted = housing_form.value or get_setup_defaults().get("housing_form")
+        if _submitted is not None:
+            _form = _submitted
             try:
                 if not _form["eligible"] or _form["pursuit"] <= 50 or not _form["days"]:
                     housing_amount_cents = 0
@@ -272,15 +299,56 @@ def _(database, html, mo, offer_category, offer_method, offer_search, search_off
     return matched_offers, offers_table
 
 
+@app.cell
+def _(actual_pay, award, children, expense_inputs, filing, get_setup_defaults,
+      health, housing, housing_amount_cents, housing_form, housing_mode, hsa,
+      income_mode, other_income, parents, pay_mode, posttax, rating, retirement,
+      salary, spouse, tax_state_override, tax_zip):
+    def capture_setup_inputs():
+        widgets = {"actual_pay": actual_pay, "award": award, "children": children,
+                   "filing": filing, "health": health, "housing": housing,
+                   "housing_mode": housing_mode, "hsa": hsa, "income_mode": income_mode,
+                   "other_income": other_income, "parents": parents, "pay_mode": pay_mode,
+                   "posttax": posttax, "rating": rating, "retirement": retirement,
+                   "salary": salary, "spouse": spouse, "tax_state_override": tax_state_override,
+                   "tax_zip": tax_zip}
+        current = {}
+        for name, widget in widgets.items():
+            current[name] = widget.value
+        current["expenses"] = {}
+        for name, widget in expense_inputs.items():
+            current["expenses"][name] = widget.value or 0
+        current["housing_form"] = housing_form.value or get_setup_defaults().get("housing_form")
+        if housing_mode.value == "Look up VA housing rate" and housing_amount_cents is not None:
+            current["housing"] = housing_amount_cents / 100
+        return current
+    return (capture_setup_inputs,)
+
+
+@app.cell
+def _(capture_setup_inputs, database, get_guide_state, guide_actions, set_guide_state, set_setup_defaults):
+    assistant_actions = guide_actions(database, get_guide_state, set_guide_state,
+                                     capture_setup_inputs, set_setup_defaults)
+    return (assistant_actions,)
+
+
+@app.cell
+def _(assistant_actions, capture_setup_inputs, database, get_guide_state, guide_panel, mo):
+    assistant_panel, guide_controls = guide_panel(mo, database, get_guide_state(),
+                                                 assistant_actions, capture_setup_inputs())
+    return assistant_panel, guide_controls
+
+
 @app.cell(hide_code=True)
 def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE, ZIP_SOURCE, actual_pay,
+      assistant_panel,
       award, children, custom_expense_form, custom_expense_list, database, dollars, estimated_va, expense_chart, expense_inputs,
       filing, health, housing, housing_amount_cents, housing_form, housing_mode,
       housing_status, hsa, income_mode, matched_offers, mo, monthly_cents,
       monthly_expenses, monthly_totals, monthly_va, offer_category, offer_method, offer_search,
       offers_table, other_income, parents, pay_mode, payroll, payroll_summary,
       posttax, rating, reference_counts, retirement, salary, salary_income_cents, spouse,
-      tax_location_message, tax_state_override, tax_zip):
+      tax_location_message, tax_state_override, tax_zip, get_active_tab, set_active_tab):
     _salary_tab = mo.vstack([
         mo.md("## Wages & taxes - 2026\nEnter your home/work ZIP to select a state. This is a full-year, same-state estimate for one W-2 earner under 50. Joint filing assumes a non-earning spouse. It uses standard deductions and basic personal exemptions where modeled, with no dependent or veteran exemptions. **State figures are simplified base estimates before credits, some income-related adjustments, local taxes, and state payroll programs.** Use actual take-home pay for paystub-based budgeting."),
         mo.hstack([tax_zip, tax_state_override], wrap=True, justify="start"),
@@ -347,6 +415,7 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE
     - **Taxes:** Public federal/state reference rules reviewed {TAX_RULES['reviewed_on']}, adapted from our earlier take-home-pay calculator. Bundled base-estimate rules, not a live tax-record connection. State compilation: [paysums.com, 2026 tax tables](https://paysums.com/open-data/) (CC BY 4.0), with corrections and limitations in the project guide. State table year is shown with each estimate. Credits, local taxes, state payroll programs, and some phase-outs/adjustments are excluded.
     - **Tax ZIP lookup:** [GeoNames postal data](https://www.geonames.org/export/zip/) (CC BY 3.0), adapted to {ZIP_SOURCE["zip_codes"]:,} ZIP/state mappings and bundled locally. ZIPs select the state, not local tax jurisdiction. No tax ZIP or salary is sent to an outside service.
     - **Discounts:** {reference_counts(database)['offers']} public summaries with source links and review dates.
+    - **AI guide:** OpenRouter chooses a question section and ranks IDs from the public discount catalog. Only spending-category labels, completion labels, and public program text are sent. Financial answers and the original shopping text stay in this session. Every recommended link comes back from SQL, not from model-generated URLs. If AI is unavailable, the app labels the local guide clearly.
 
     {_tax_links}
 
@@ -354,8 +423,9 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE
 
     Planned next: mortgage payment breakdown, amortization, extra payments, and other loan balances.
     """)
-    app_tabs = mo.ui.tabs({"Budget": _budget, "Income & benefits": _income, "Expenses": _expenses,
-                "Military discounts": _discounts, "Sources & scope": _sources})
+    app_tabs = mo.ui.tabs({"AI guide": assistant_panel, "Budget": _budget, "Income & benefits": _income, "Expenses": _expenses,
+                "Military discounts": _discounts, "Sources & scope": _sources},
+                value=get_active_tab(), on_change=set_active_tab)
     app_tabs
     return (app_tabs,)
 
