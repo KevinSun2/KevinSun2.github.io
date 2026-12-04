@@ -1,7 +1,7 @@
 # Veteran Benefits & Savings
 
 A Python, SQL, and marimo app that combines salary take-home, VA compensation,
-GI Bill housing, living costs, and public military discount programs.
+GI Bill housing, living costs, and public military discount programs, with an AI setup and savings guide.
 
 ## Run it
 
@@ -19,11 +19,85 @@ uv run python check_app.py
 uv run python check_finances.py
 uv run python check_expenses.py
 uv run python check_zip_taxes.py
+uv run python check_guide.py
 uv run python check_finances.py --live
 ```
 
 The final command also queries VA's public service. Ordinary checks work offline.
-No VA login, tax account, or API key is required.
+The calculators and the local guide do not need a key. The AI guide needs the owner's OpenRouter key, configured below. No VA or tax-account login is used.
+
+## Enable the AI guide
+
+Reuse an existing local coursework key without printing it. From this app folder:
+
+```powershell
+uv run python configure_ai.py --from-env "path\to\coursework\.env"
+```
+
+The script first checks that this folder's `.gitignore` lists `.env`, then copies
+only `OPENROUTER_API_KEY` into the ignored app `.env`. Database credentials are
+not copied. Existing app keys are preserved; add `--replace` when rotating a key.
+You can also set the server environment variable directly. Do not put values in
+source, `render.yaml`, screenshots, or commits. Replace any key previously
+shared in a chat before publishing the app publicly.
+
+`OPENROUTER_MODEL` is optional. When blank, the app reads OpenRouter's key-scoped
+`/api/v1/models/user` catalog and chooses an allowed model advertising structured
+responses. Requests still respect the teaching account's model/provider
+restrictions and require structured-output support with data collection denied.
+No restrictions are changed or bypassed. A missing key, restriction, timeout,
+or invalid response uses a clearly labeled local guide rather than pretending
+an AI call succeeded. AI calls happen only when a user starts/updates the guide
+or confirms a question, with a maximum of 20 attempts per session and bounded
+response length. Clearing the draft does not reset that count.
+
+To verify the live connection using public reference metadata only:
+
+```powershell
+uv run python check_guide.py --live
+```
+
+## AI guide workflow
+
+1. In **AI guide**, enter a spending need such as "a vacation and new sneakers".
+   The text is mapped locally to the displayed category labels. Optional category
+   selections handle words not recognized by the small local vocabulary.
+2. Leave **Also guide me through my budget** checked for the setup questions,
+   or uncheck it for discount links only. AI chooses the next unfinished section
+   and asks a short question. Existing manual entries prefill the local forms.
+3. Confirm your pay, benefits, and monthly expenses. Zero is a confirmed answer
+   only after you submit; the model never invents missing amounts. Guided housing
+   uses an expected/actual monthly payment; the full VA ZIP lookup remains in
+   Income & benefits. The forms enforce the same calculator limits.
+4. Review the table, then click **Apply reviewed entries to my budget**. Confirmed
+   answers fill the ordinary controls and flow through the existing Python/SQL
+   budget. Unrelated manual entries and custom expense rows are retained. You
+   can edit any ordinary control afterward. Clearing the guide draft does not
+   erase applied values. The selected tab stays selected as totals update.
+5. Follow the public program links selected for your needs. Travel includes
+   American Forces Travel, GOVX Travel, and the ID.me travel directory. Footwear
+   includes the sourced sneaker/footwear programs already in the directory.
+   These are program links, not real-time quotes, coupons, or guaranteed savings.
+
+The AI uses a custom system prompt and strict JSON output containing only
+`next_section`, `question`, and `offer_ids`. Python validates that the section
+is unfinished and every offer ID belongs to the retrieved candidate catalog.
+All clickable recommendation links are resolved with parameterized SQL; model-
+generated URLs are never used. Question text is escaped before rendering.
+
+The outbound request contains only allowlisted spending-category labels,
+completed/pending section names, a question-mode flag, and public program
+metadata. **Salary, deductions, expense amounts/names, ZIPs, VA answers, the raw
+shopping text, and the key are never included in model messages.** The key is
+sent only as the authentication header to OpenRouter. Financial answers and
+review/application state stay in memory for the current session. Raw shopping
+text is not sent to AI; the visible labels show what the local mapper understood.
+API calls use standard-library HTTPS, so no extra SDK or dependency is needed.
+
+The controller handles question selection, local input validation, SQL retrieval,
+verified recommendations, and reviewed application. This is a bounded guided
+assistant; it does not browse private accounts, redeem offers, purchase anything,
+make tax determinations, or independently set financial amounts.
 
 ## Use it
 
@@ -175,7 +249,7 @@ is not refreshed by the housing lookup.
 Offers join to brands/categories through foreign keys. Search/filter and
 compensation queries are parameterized. Import converts 396 basic-rate fields,
 8 addition ratings, and 107 dollar amounts; no CSV rows are skipped. Money is
-calculated in integer cents. Twenty public discount summaries carry provider
+calculated in integer cents. Twenty-three public discount summaries carry provider
 links and review dates; private account pages and redemption codes are not
 collected. ID.me/GOVX verification and purchases occur on their sites.
 
@@ -195,8 +269,12 @@ serves the project introduction; an interactive hosted deployment is still
 pending. The lockfile reuses coursework package versions and is validated with
 `uv lock --check --offline`. Code/cell tests run in the coursework environment;
 a fresh installation and a live Render deployment need separate verification.
+The root Blueprint declares `OPENROUTER_API_KEY` with `sync: false`, so a new
+service prompts the owner for the secret. For an existing service, add the key
+manually in Render Environment settings; Blueprint updates do not add new
+`sync: false` values to an already-created service. The value is never committed.
 
 To update compensation, discounts, or taxes: review their linked official
-sources, update the reference values and dates, run all four check scripts, and
+sources, update the reference values and dates, run all five check scripts, and
 commit the reviewed change. Do not relabel 2026 tax rules as a later year.
 Keep credentials in ignored local environment files, never in source control.
