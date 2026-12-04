@@ -18,6 +18,7 @@ To edit: `uv run marimo edit app.py`.
 uv run python check_app.py
 uv run python check_finances.py
 uv run python check_expenses.py
+uv run python check_zip_taxes.py
 uv run python check_finances.py --live
 ```
 
@@ -27,11 +28,12 @@ No VA login, tax account, or API key is required.
 ## Use it
 
 1. In **Income & benefits**, enter annual gross salary and annual deductions
-   under Wages & taxes. Choose a supported filing status. The breakdown shows
-   pretax deductions, federal/Virginia income tax, FICA, and take-home pay.
+   under Wages & taxes. Enter a five-digit home/work ZIP to select the tax state,
+   or use the optional state override. Choose a supported filing status. The breakdown shows
+   pretax deductions, federal income tax, a base state income-tax estimate, FICA, and base take-home pay.
    Alternatively select actual monthly take-home pay for the budget.
 2. In the same tab, select a VA rating/dependents or enter the actual award.
-3. For housing, choose **Look up VA housing rate**. Enter the training campus ZIP,
+3. For housing, choose **Look up VA housing rate**. Enter the training campus ZIP (separate from the tax ZIP),
    eligibility tier, unrounded pursuit, and payable days, confirm the supported
    eligibility conditions, then submit. Online-only study uses VA's national
    average without a ZIP. Use 30 payable days for a full VA month and zero for a
@@ -81,36 +83,76 @@ See [VA housing rules](https://www.va.gov/education/benefit-rates/post-9-11-gi-b
 and [GI Bill Comparison Tool](https://www.va.gov/education/gi-bill-comparison-tool/).
 This is a public reference lookup; it does not import a personal VA account.
 
-### Salary and taxes: 2026 Virginia
+### Salary and taxes: ZIP-selected state, 2026 base estimates
 
-`payroll.py` adapts the earlier coursework take-home-pay calculator. The small
-`data/tax-rules-2026.json` snapshot carries public rules originally used in that
-calculator and checked against linked IRS, SSA, and Virginia sources. No earlier
-paycheck records or personal inputs were copied. There is no runtime dependency
-on the earlier PaySums API.
+The home/work ZIP selects a state; it is separate from the GI Bill training
+campus ZIP. `locations.py` reads 40,977 ZIP/state mappings from
+`data/zip-states.csv`, adapted from [GeoNames postal data](https://www.geonames.org/export/zip/)
+under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The original
+source directory lists the US file as modified in 2015; its download date is
+not a claim of postal-data freshness. Leading zeros are preserved. Unknown or
+ambiguous codes produce a message, and the optional state override handles
+new/missing ZIPs and APO/FPO addresses. Only the 50 states and DC are modeled;
+territory tax systems are outside this version. ZIPs do not establish a local
+income-tax district. ZIP resolution works offline and sends no location input
+to a geocoding service.
 
-Supported scope: one W-2 earner under 50, full-year Virginia residence/work,
-standard deduction, no itemized deductions, credits, special deductions, or
-additional taxable income. Joint filing assumes a non-earning spouse.
-Head-of-household eligibility must be met. Virginia exemptions cover self and,
-for joint filing, spouse; dependent exemptions are not included. Virginia's
-filing threshold is applied before its rate schedule. Tax estimates use rate
-schedules, not return tax-table bands or payroll withholding tables.
+`payroll.py` retains the earlier coursework calculator's federal math and
+uses `state_taxes.py` for **simplified base state income-tax estimates** across
+50 states and DC. This is not a nationwide tax-return or paycheck-withholding
+engine. It assumes one W-2 earner under 50, full-year residence/work in the same
+state, standard deductions, and a non-earning spouse for joint filing.
+Dependent/veteran exemptions, credits, itemized deductions, and other income
+are excluded. The default contains no personal ZIP or salary; a positive
+salary requires a valid ZIP/state selection. Actual-pay mode remains available
+without a ZIP. Cross-state workers and part-year residents should use actual
+pay rather than this one-state model.
 
-Traditional 401(k) reduces income-tax wages but not FICA wages. Eligible
-cafeteria-plan health and HSA payroll deductions reduce both. HSA assumes
-full-year self-only eligibility with no employer or outside contributions; its
-limit must include all contributions. The app rejects excess deductions rather
-than capping them silently. Additional Medicare uses the annual filing-status
-threshold ($200,000 single/head, $250,000 joint); employer withholding uses
-$200,000 regardless of status, so a paycheck can differ.
+Federal rules remain in `data/tax-rules-2026.json`. State reference data in
+`data/state-tax-rules-2026.json` is adapted from **paysums.com, 2026 tax tables,
+https://paysums.com/open-data/** under CC BY 4.0, using the coursework's published
+reference snapshot. It was not fetched with personal salary data. The code does
+not copy or run PaySums' licensed calculation engine. The state table year is
+shown in the app; Delaware's snapshot is still marked 2025. These 51 state
+records have not all been independently audited as complete 2026 tax returns.
+The app shows state-specific omissions beside the estimate.
 
-VA disability compensation and GI Bill housing are excluded from taxable salary.
-Income-tax credits and individual circumstances can change actual tax. Monthly
-figures average annual estimates over 12 months and round to cents; independently
-rounded rows can differ by a cent. This is **2026**, not a 2027 tax projection.
-Tax-rule and compensation snapshots require review when the applicable year
-changes. Every rule source is linked in the app and JSON snapshot.
+Official-source corrections applied to that snapshot:
+
+- Massachusetts' 2026 surtax threshold: [Mass.gov](https://www.mass.gov/info-details/massachusetts-4-surtax-on-taxable-income).
+- Maryland's 2026 standard deduction: [2026 Form MW507](https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2026/mw507.pdf), $3,400 single and $6,800 joint/head.
+- Ohio's $332 base tax above its $26,050 threshold: [Ohio Tax](https://tax.ohio.gov/individual/who-must-file/whats-new).
+
+The model applies published basic deductions/exemptions plus selected state
+adjustments: Alabama's sliding standard deduction/federal-tax deduction;
+Connecticut's basic exemption phase-out; Maryland's personal exemption
+schedule; Massachusetts' one-earner FICA deduction; Pennsylvania's taxable
+employee retirement contributions; California/New Jersey HSA add-backs;
+South Carolina's income-adjusted deduction; and Wisconsin's sliding deduction.
+**All state credits and local taxes/state payroll programs are excluded.**
+Some income-related adjustments are also excluded: Connecticut's rate add-back
+and recapture, Missouri's federal-tax deduction, Ohio's personal exemptions,
+and various high-income phase-outs. Utah's result is before its taxpayer tax
+credit. Arkansas' source schedule is marked approximate. These limits can
+materially change the result; they are disclosed in the UI, not silently
+presented as exact take-home pay. Use actual monthly take-home for a budget
+based on the paycheck. State payroll/local amounts can also be included in
+annual after-tax payroll deductions when using the base planning mode.
+
+Traditional 401(k) reduces federal income-tax wages but not FICA wages; state
+treatment varies. Eligible cafeteria-plan health and HSA payroll deductions
+reduce federal and FICA wages. HSA assumes full-year self-only eligibility and
+no employer/outside contributions; all contributions share its limit. The app
+rejects excess deductions. Additional Medicare uses annual filing-status
+thresholds rather than the employer's universal withholding threshold.
+
+VA compensation and GI Bill housing remain outside taxable salary. Monthly
+figures average annual estimates over 12 months and round to cents. Independently
+rounded rows may differ by a cent. This targets **2026**, not a 2027 projection;
+references need review when the year changes. Calculation checks cover ZIP
+resolution, all state/status execution paths, independent spot checks, and
+actual ZIP changes flowing through the marimo budget. Passing those checks
+does not certify a complete state return.
 
 ### Compensation and discount SQL
 
@@ -155,6 +197,6 @@ pending. The lockfile reuses coursework package versions and is validated with
 a fresh installation and a live Render deployment need separate verification.
 
 To update compensation, discounts, or taxes: review their linked official
-sources, update the reference values and dates, run all three check scripts, and
+sources, update the reference values and dates, run all four check scripts, and
 commit the reviewed change. Do not relabel 2026 tax rules as a later year.
 Keep credentials in ignored local environment files, never in source control.
