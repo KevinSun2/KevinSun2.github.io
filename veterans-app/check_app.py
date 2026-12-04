@@ -11,7 +11,7 @@ connection = open_database()
 counts = reference_counts(connection)
 assert counts["compensation_rates"] == 99
 assert counts["child_additions"] == 8
-assert counts["offers"] == counts["brands"] == 20
+assert counts["offers"] == counts["brands"] == 23
 print(f"Reference data: {counts['compensation_rates']} basic rates, {counts['child_additions']} child additions, {counts['offers']} offers; no rows skipped.")
 print("Import conversions: 396 basic-rate fields and 8 addition ratings to integers; 107 dollar amounts to integer cents.")
 
@@ -38,9 +38,10 @@ assert to_cents("0.10") + to_cents("0.20") == 30
 assert dollars(-10000) == "$-100.00"
 print("Budget example: income $5,686.68; expenses $2,250.00; remaining $3,436.68. Shortfalls and cents PASS.")
 
-assert len(search_offers(connection)) == 20
+assert len(search_offers(connection)) == 23
 assert len(search_offers(connection, "Lowe's")) == 1
 assert len(search_offers(connection, category="Phone service")) == 3
+assert len(search_offers(connection, category="Travel")) == 3
 assert len(search_offers(connection, search="Apple", verification="ID.me")) == 1
 assert search_offers(connection, "%") == []
 assert search_offers(connection, "' OR 1=1 --") == []
@@ -50,12 +51,12 @@ for offer in search_offers(connection):
     assert url.scheme == "https" and url.netloc and not url.username
     assert offer["Checked"] == "2026-12-03"
 assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-print("Discount SQL: 20 total, 3 phone offers; company, category and verification filters PASS. Empty and quoted searches PASS.")
+print("Discount SQL: 23 total, 3 phone offers; company, category and verification filters PASS. Empty and quoted searches PASS.")
 
 # Execute the actual marimo cells, including the default chart and table.
 notebook = runpy.run_path(str(Path(__file__).parent / "app.py"))
 outputs, definitions = notebook["app"].run()
 assert definitions["monthly_totals"]["income_cents"] == 0
 assert definitions["monthly_totals"]["expense_cents"] == 0
-assert len(definitions["matched_offers"]) == 20
-print("Marimo: all cells execute, budget defaults to zero, 20 offers render. PASS.")
+assert len(definitions["matched_offers"]) == 23
+print("Marimo: all cells execute, budget defaults to zero, 23 offers render. PASS.")
