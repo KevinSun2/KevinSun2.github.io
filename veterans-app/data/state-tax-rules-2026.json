@@ -1,0 +1,2714 @@
+{
+  "year": 2026,
+  "reviewed_on": "2026-12-03",
+  "attribution": "paysums.com, 2026 tax tables, https://paysums.com/open-data/ (CC BY 4.0); adapted with the documented official-source corrections.",
+  "source": "https://paysums.com/open-data/",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "states": {
+    "AL": {
+      "name": "Alabama",
+      "slug": "alabama",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            500,
+            0.02
+          ],
+          [
+            3000,
+            0.04
+          ],
+          [
+            null,
+            0.05
+          ]
+        ],
+        "married": [
+          [
+            1000,
+            0.02
+          ],
+          [
+            6000,
+            0.04
+          ],
+          [
+            null,
+            0.05
+          ]
+        ]
+      },
+      "special": "al",
+      "exemption": {
+        "single": 1500,
+        "married": 3000,
+        "head": 3000,
+        "separate": 1500
+      },
+      "fedDeduct": {
+        "cap": null
+      },
+      "locals": [
+        {
+          "code": "birmingham",
+          "name": "Birmingham (1% occupational)",
+          "rate": 0.01
+        }
+      ]
+    },
+    "AK": {
+      "name": "Alaska",
+      "slug": "alaska",
+      "asof": 2026,
+      "none": true
+    },
+    "AZ": {
+      "name": "Arizona",
+      "slug": "arizona",
+      "asof": 2026,
+      "rate": 0.025,
+      "std": "federal"
+    },
+    "AR": {
+      "name": "Arkansas",
+      "slug": "arkansas",
+      "asof": 2026,
+      "approx": true,
+      "brackets": {
+        "single": [
+          [
+            4600,
+            0.02
+          ],
+          [
+            null,
+            0.037
+          ]
+        ]
+      },
+      "std": {
+        "single": 2470,
+        "married": 4940,
+        "head": 2470,
+        "separate": 2470
+      },
+      "credit": {
+        "single": 29,
+        "married": 58,
+        "head": 29,
+        "separate": 29
+      }
+    },
+    "CA": {
+      "name": "California",
+      "slug": "california",
+      "asof": 2026,
+      "source": "EDD 2026 Method B thresholds \u00f7 1.1 (statutory rates); std $5,706/$11,412; exemption credit $153; SDI 1.3%",
+      "brackets": {
+        "single": [
+          [
+            11079,
+            0.01
+          ],
+          [
+            26264,
+            0.02
+          ],
+          [
+            41452,
+            0.04
+          ],
+          [
+            57542,
+            0.06
+          ],
+          [
+            72724,
+            0.08
+          ],
+          [
+            371479,
+            0.093
+          ],
+          [
+            445771,
+            0.103
+          ],
+          [
+            742953,
+            0.113
+          ],
+          [
+            1000000,
+            0.123
+          ],
+          [
+            null,
+            0.133
+          ]
+        ],
+        "married": [
+          [
+            22158,
+            0.01
+          ],
+          [
+            52528,
+            0.02
+          ],
+          [
+            82904,
+            0.04
+          ],
+          [
+            115084,
+            0.06
+          ],
+          [
+            145448,
+            0.08
+          ],
+          [
+            742958,
+            0.093
+          ],
+          [
+            891542,
+            0.103
+          ],
+          [
+            1000000,
+            0.113
+          ],
+          [
+            1485906,
+            0.123
+          ],
+          [
+            null,
+            0.133
+          ]
+        ],
+        "head": [
+          [
+            22173,
+            0.01
+          ],
+          [
+            52530,
+            0.02
+          ],
+          [
+            67716,
+            0.04
+          ],
+          [
+            83805,
+            0.06
+          ],
+          [
+            98990,
+            0.08
+          ],
+          [
+            505208,
+            0.093
+          ],
+          [
+            606251,
+            0.103
+          ],
+          [
+            1000000,
+            0.113
+          ],
+          [
+            1010417,
+            0.123
+          ],
+          [
+            null,
+            0.133
+          ]
+        ]
+      },
+      "std": {
+        "single": 5706,
+        "married": 11412,
+        "head": 11412,
+        "separate": 5706
+      },
+      "credit": {
+        "single": 153,
+        "married": 306,
+        "head": 153,
+        "separate": 153
+      },
+      "withholdingNote": "California's withholding tables run at 110% of these rates; the extra comes back as a refund.",
+      "payroll": [
+        {
+          "name": "CA SDI",
+          "rate": 0.013,
+          "cap": null
+        }
+      ]
+    },
+    "CO": {
+      "name": "Colorado",
+      "slug": "colorado",
+      "asof": 2026,
+      "rate": 0.044,
+      "std": "federal",
+      "payroll": [
+        {
+          "name": "CO FAMLI",
+          "rate": 0.0044,
+          "cap": 184500
+        }
+      ]
+    },
+    "CT": {
+      "name": "Connecticut",
+      "slug": "connecticut",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            10000,
+            0.02
+          ],
+          [
+            50000,
+            0.045
+          ],
+          [
+            100000,
+            0.055
+          ],
+          [
+            200000,
+            0.06
+          ],
+          [
+            250000,
+            0.065
+          ],
+          [
+            500000,
+            0.069
+          ],
+          [
+            null,
+            0.0699
+          ]
+        ],
+        "married": [
+          [
+            20000,
+            0.02
+          ],
+          [
+            100000,
+            0.045
+          ],
+          [
+            200000,
+            0.055
+          ],
+          [
+            400000,
+            0.06
+          ],
+          [
+            500000,
+            0.065
+          ],
+          [
+            1000000,
+            0.069
+          ],
+          [
+            null,
+            0.0699
+          ]
+        ],
+        "head": [
+          [
+            16000,
+            0.02
+          ],
+          [
+            80000,
+            0.045
+          ],
+          [
+            160000,
+            0.055
+          ],
+          [
+            320000,
+            0.06
+          ],
+          [
+            400000,
+            0.065
+          ],
+          [
+            800000,
+            0.069
+          ],
+          [
+            null,
+            0.0699
+          ]
+        ]
+      },
+      "special": "ct",
+      "payroll": [
+        {
+          "name": "CT Paid Leave",
+          "rate": 0.005,
+          "cap": 184500
+        }
+      ]
+    },
+    "DE": {
+      "name": "Delaware",
+      "slug": "delaware",
+      "asof": 2025,
+      "brackets": {
+        "single": [
+          [
+            2000,
+            0
+          ],
+          [
+            5000,
+            0.022
+          ],
+          [
+            10000,
+            0.039
+          ],
+          [
+            20000,
+            0.048
+          ],
+          [
+            25000,
+            0.052
+          ],
+          [
+            60000,
+            0.0555
+          ],
+          [
+            null,
+            0.066
+          ]
+        ]
+      },
+      "std": {
+        "single": 3250,
+        "married": 6500,
+        "head": 3250,
+        "separate": 3250
+      },
+      "credit": {
+        "single": 110,
+        "married": 220,
+        "head": 110,
+        "separate": 110
+      },
+      "locals": [
+        {
+          "code": "wilmington",
+          "name": "Wilmington (1.25%)",
+          "rate": 0.0125
+        }
+      ]
+    },
+    "DC": {
+      "name": "District of Columbia",
+      "slug": "washington-dc",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            10000,
+            0.04
+          ],
+          [
+            40000,
+            0.06
+          ],
+          [
+            60000,
+            0.065
+          ],
+          [
+            250000,
+            0.085
+          ],
+          [
+            500000,
+            0.0925
+          ],
+          [
+            1000000,
+            0.0975
+          ],
+          [
+            null,
+            0.1075
+          ]
+        ]
+      },
+      "std": "federal"
+    },
+    "FL": {
+      "name": "Florida",
+      "slug": "florida",
+      "asof": 2026,
+      "none": true
+    },
+    "GA": {
+      "name": "Georgia",
+      "slug": "georgia",
+      "asof": 2026,
+      "rate": 0.0499,
+      "std": {
+        "single": 15000,
+        "married": 30000,
+        "head": 15000,
+        "separate": 15000
+      }
+    },
+    "HI": {
+      "name": "Hawaii",
+      "slug": "hawaii",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            9600,
+            0.014
+          ],
+          [
+            14400,
+            0.032
+          ],
+          [
+            19200,
+            0.055
+          ],
+          [
+            24000,
+            0.064
+          ],
+          [
+            36000,
+            0.068
+          ],
+          [
+            48000,
+            0.072
+          ],
+          [
+            125000,
+            0.076
+          ],
+          [
+            175000,
+            0.079
+          ],
+          [
+            225000,
+            0.0825
+          ],
+          [
+            275000,
+            0.09
+          ],
+          [
+            325000,
+            0.1
+          ],
+          [
+            null,
+            0.11
+          ]
+        ],
+        "married": [
+          [
+            19200,
+            0.014
+          ],
+          [
+            28800,
+            0.032
+          ],
+          [
+            38400,
+            0.055
+          ],
+          [
+            48000,
+            0.064
+          ],
+          [
+            72000,
+            0.068
+          ],
+          [
+            96000,
+            0.072
+          ],
+          [
+            250000,
+            0.076
+          ],
+          [
+            350000,
+            0.079
+          ],
+          [
+            450000,
+            0.0825
+          ],
+          [
+            550000,
+            0.09
+          ],
+          [
+            650000,
+            0.1
+          ],
+          [
+            null,
+            0.11
+          ]
+        ],
+        "head": [
+          [
+            14400,
+            0.014
+          ],
+          [
+            21600,
+            0.032
+          ],
+          [
+            28800,
+            0.055
+          ],
+          [
+            36000,
+            0.064
+          ],
+          [
+            54000,
+            0.068
+          ],
+          [
+            72000,
+            0.072
+          ],
+          [
+            187500,
+            0.076
+          ],
+          [
+            262500,
+            0.079
+          ],
+          [
+            337500,
+            0.0825
+          ],
+          [
+            412500,
+            0.09
+          ],
+          [
+            487500,
+            0.1
+          ],
+          [
+            null,
+            0.11
+          ]
+        ]
+      },
+      "std": {
+        "single": 4400,
+        "married": 8800,
+        "head": 6600,
+        "separate": 4400
+      },
+      "exemption": {
+        "single": 1144,
+        "married": 2288,
+        "head": 1144,
+        "separate": 1144
+      },
+      "payroll": [
+        {
+          "name": "HI TDI",
+          "rate": 0.005,
+          "max": 391
+        }
+      ]
+    },
+    "ID": {
+      "name": "Idaho",
+      "slug": "idaho",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            4811,
+            0
+          ],
+          [
+            null,
+            0.053
+          ]
+        ],
+        "married": [
+          [
+            9622,
+            0
+          ],
+          [
+            null,
+            0.053
+          ]
+        ]
+      },
+      "std": "federal"
+    },
+    "IL": {
+      "name": "Illinois",
+      "slug": "illinois",
+      "asof": 2026,
+      "rate": 0.0495,
+      "exemption": {
+        "single": 2925,
+        "married": 5850,
+        "head": 2925,
+        "separate": 2925
+      }
+    },
+    "IN": {
+      "name": "Indiana",
+      "slug": "indiana",
+      "asof": 2026,
+      "rate": 0.0295,
+      "exemption": {
+        "single": 1000,
+        "married": 2000,
+        "head": 1000,
+        "separate": 1000
+      },
+      "localDefault": "marion",
+      "localLabel": "County",
+      "locals": [
+        {
+          "code": "marion",
+          "name": "Marion County (Indianapolis) 2.02%",
+          "rate": 0.0202
+        },
+        {
+          "code": "lake",
+          "name": "Lake County 1.5%",
+          "rate": 0.015
+        },
+        {
+          "code": "allen",
+          "name": "Allen County (Fort Wayne) 1.59%",
+          "rate": 0.0159
+        },
+        {
+          "code": "hamilton",
+          "name": "Hamilton County 1.1%",
+          "rate": 0.011
+        },
+        {
+          "code": "stjoseph",
+          "name": "St. Joseph County (South Bend) 1.75%",
+          "rate": 0.0175
+        },
+        {
+          "code": "vanderburgh",
+          "name": "Vanderburgh County (Evansville) 1.25%",
+          "rate": 0.0125
+        },
+        {
+          "code": "tippecanoe",
+          "name": "Tippecanoe County 1.28%",
+          "rate": 0.0128
+        }
+      ]
+    },
+    "IA": {
+      "name": "Iowa",
+      "slug": "iowa",
+      "asof": 2026,
+      "rate": 0.038,
+      "std": "federal",
+      "credit": {
+        "single": 40,
+        "married": 80,
+        "head": 40,
+        "separate": 40
+      }
+    },
+    "KS": {
+      "name": "Kansas",
+      "slug": "kansas",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            23000,
+            0.052
+          ],
+          [
+            null,
+            0.0558
+          ]
+        ],
+        "married": [
+          [
+            46000,
+            0.052
+          ],
+          [
+            null,
+            0.0558
+          ]
+        ]
+      },
+      "std": {
+        "single": 3605,
+        "married": 8240,
+        "head": 6180,
+        "separate": 4120
+      },
+      "exemption": {
+        "single": 9160,
+        "married": 18320,
+        "head": 11480,
+        "separate": 9160
+      }
+    },
+    "KY": {
+      "name": "Kentucky",
+      "slug": "kentucky",
+      "asof": 2026,
+      "rate": 0.035,
+      "std": {
+        "single": 3360,
+        "married": 6720,
+        "head": 3360,
+        "separate": 3360
+      },
+      "locals": [
+        {
+          "code": "louisville",
+          "name": "Louisville Metro (2.2%)",
+          "rate": 0.022
+        },
+        {
+          "code": "lexington",
+          "name": "Lexington (2.25%)",
+          "rate": 0.0225
+        }
+      ]
+    },
+    "LA": {
+      "name": "Louisiana",
+      "slug": "louisiana",
+      "asof": 2026,
+      "rate": 0.03,
+      "std": {
+        "single": 12875,
+        "married": 25750,
+        "head": 12875,
+        "separate": 12875
+      }
+    },
+    "ME": {
+      "name": "Maine",
+      "slug": "maine",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            27399,
+            0.058
+          ],
+          [
+            64849,
+            0.0675
+          ],
+          [
+            null,
+            0.0715
+          ]
+        ],
+        "married": [
+          [
+            54798,
+            0.058
+          ],
+          [
+            129698,
+            0.0675
+          ],
+          [
+            null,
+            0.0715
+          ]
+        ],
+        "head": [
+          [
+            41099,
+            0.058
+          ],
+          [
+            97274,
+            0.0675
+          ],
+          [
+            null,
+            0.0715
+          ]
+        ]
+      },
+      "std": "federal",
+      "exemption": {
+        "single": 5300,
+        "married": 10600,
+        "head": 5300,
+        "separate": 5300
+      }
+    },
+    "MD": {
+      "name": "Maryland",
+      "slug": "maryland",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            1000,
+            0.02
+          ],
+          [
+            2000,
+            0.03
+          ],
+          [
+            3000,
+            0.04
+          ],
+          [
+            100000,
+            0.0475
+          ],
+          [
+            125000,
+            0.05
+          ],
+          [
+            150000,
+            0.0525
+          ],
+          [
+            250000,
+            0.055
+          ],
+          [
+            500000,
+            0.0575
+          ],
+          [
+            1000000,
+            0.0625
+          ],
+          [
+            null,
+            0.065
+          ]
+        ],
+        "married": [
+          [
+            1000,
+            0.02
+          ],
+          [
+            2000,
+            0.03
+          ],
+          [
+            3000,
+            0.04
+          ],
+          [
+            150000,
+            0.0475
+          ],
+          [
+            175000,
+            0.05
+          ],
+          [
+            225000,
+            0.0525
+          ],
+          [
+            300000,
+            0.055
+          ],
+          [
+            600000,
+            0.0575
+          ],
+          [
+            1200000,
+            0.0625
+          ],
+          [
+            null,
+            0.065
+          ]
+        ],
+        "head": [
+          [
+            1000,
+            0.02
+          ],
+          [
+            2000,
+            0.03
+          ],
+          [
+            3000,
+            0.04
+          ],
+          [
+            150000,
+            0.0475
+          ],
+          [
+            175000,
+            0.05
+          ],
+          [
+            225000,
+            0.0525
+          ],
+          [
+            300000,
+            0.055
+          ],
+          [
+            600000,
+            0.0575
+          ],
+          [
+            1200000,
+            0.0625
+          ],
+          [
+            null,
+            0.065
+          ]
+        ]
+      },
+      "std": {
+        "single": 3400,
+        "married": 6800,
+        "head": 6800,
+        "separate": 3400
+      },
+      "special": "md",
+      "localDefault": "baltimore",
+      "localLabel": "County",
+      "locals": [
+        {
+          "code": "baltimore",
+          "name": "Baltimore City / County 3.2%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "montgomery",
+          "name": "Montgomery County 3.2%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "princegeorges",
+          "name": "Prince George's County 3.2%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "howard",
+          "name": "Howard County 3.2%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "annearundel",
+          "name": "Anne Arundel County 2.7-3.2%",
+          "brackets": {
+            "single": [
+              [
+                50000,
+                0.027
+              ],
+              [
+                400000,
+                0.0294
+              ],
+              [
+                null,
+                0.032
+              ]
+            ],
+            "married": [
+              [
+                75000,
+                0.027
+              ],
+              [
+                480000,
+                0.0294
+              ],
+              [
+                null,
+                0.032
+              ]
+            ],
+            "head": [
+              [
+                75000,
+                0.027
+              ],
+              [
+                480000,
+                0.0294
+              ],
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "frederick",
+          "name": "Frederick County 2.25-3.2%",
+          "brackets": {
+            "single": [
+              [
+                25000,
+                0.0225
+              ],
+              [
+                50000,
+                0.0275
+              ],
+              [
+                150000,
+                0.0296
+              ],
+              [
+                null,
+                0.032
+              ]
+            ],
+            "married": [
+              [
+                25000,
+                0.0225
+              ],
+              [
+                100000,
+                0.0275
+              ],
+              [
+                250000,
+                0.0296
+              ],
+              [
+                null,
+                0.032
+              ]
+            ],
+            "head": [
+              [
+                25000,
+                0.0225
+              ],
+              [
+                100000,
+                0.0275
+              ],
+              [
+                250000,
+                0.0296
+              ],
+              [
+                null,
+                0.032
+              ]
+            ]
+          }
+        },
+        {
+          "code": "harford",
+          "name": "Harford County 3.06%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.0306
+              ]
+            ]
+          }
+        },
+        {
+          "code": "carroll",
+          "name": "Carroll County 3.03%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.0303
+              ]
+            ]
+          }
+        },
+        {
+          "code": "worcester",
+          "name": "Worcester County 2.25%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.0225
+              ]
+            ]
+          }
+        },
+        {
+          "code": "talbot",
+          "name": "Talbot County 2.4%",
+          "brackets": {
+            "single": [
+              [
+                null,
+                0.024
+              ]
+            ]
+          }
+        }
+      ],
+      "source": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2026/mw507.pdf"
+    },
+    "MA": {
+      "name": "Massachusetts",
+      "slug": "massachusetts",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            1107750,
+            0.05
+          ],
+          [
+            null,
+            0.09
+          ]
+        ]
+      },
+      "exemption": {
+        "single": 4400,
+        "married": 8800,
+        "head": 6800,
+        "separate": 4400
+      },
+      "payroll": [
+        {
+          "name": "MA PFML",
+          "rate": 0.0046,
+          "cap": 184500
+        }
+      ],
+      "ficaDeduction": 2000,
+      "source": "https://www.mass.gov/info-details/massachusetts-4-surtax-on-taxable-income"
+    },
+    "MI": {
+      "name": "Michigan",
+      "slug": "michigan",
+      "asof": 2026,
+      "rate": 0.0425,
+      "exemption": {
+        "single": 5900,
+        "married": 11800,
+        "head": 5900,
+        "separate": 5900
+      },
+      "locals": [
+        {
+          "code": "detroit",
+          "name": "Detroit (2.4%)",
+          "rate": 0.024
+        },
+        {
+          "code": "grandrapids",
+          "name": "Grand Rapids (1.5%)",
+          "rate": 0.015
+        },
+        {
+          "code": "saginaw",
+          "name": "Saginaw (1.5%)",
+          "rate": 0.015
+        },
+        {
+          "code": "lansing",
+          "name": "Lansing (1%)",
+          "rate": 0.01
+        },
+        {
+          "code": "flint",
+          "name": "Flint (1%)",
+          "rate": 0.01
+        },
+        {
+          "code": "other1",
+          "name": "Other Michigan city (1%)",
+          "rate": 0.01
+        }
+      ]
+    },
+    "MN": {
+      "name": "Minnesota",
+      "slug": "minnesota",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            33310,
+            0.0535
+          ],
+          [
+            109430,
+            0.068
+          ],
+          [
+            203150,
+            0.0785
+          ],
+          [
+            null,
+            0.0985
+          ]
+        ],
+        "married": [
+          [
+            48700,
+            0.0535
+          ],
+          [
+            193480,
+            0.068
+          ],
+          [
+            337920,
+            0.0785
+          ],
+          [
+            null,
+            0.0985
+          ]
+        ],
+        "head": [
+          [
+            41010,
+            0.0535
+          ],
+          [
+            164790,
+            0.068
+          ],
+          [
+            270050,
+            0.0785
+          ],
+          [
+            null,
+            0.0985
+          ]
+        ]
+      },
+      "std": {
+        "single": 15300,
+        "married": 30600,
+        "head": 23000,
+        "separate": 15300
+      },
+      "payroll": [
+        {
+          "name": "MN Paid Leave",
+          "rate": 0.0044,
+          "cap": 184500
+        }
+      ]
+    },
+    "MS": {
+      "name": "Mississippi",
+      "slug": "mississippi",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            10000,
+            0
+          ],
+          [
+            null,
+            0.04
+          ]
+        ]
+      },
+      "std": {
+        "single": 2300,
+        "married": 4600,
+        "head": 3400,
+        "separate": 2300
+      },
+      "exemption": {
+        "single": 6000,
+        "married": 12000,
+        "head": 9500,
+        "separate": 6000
+      }
+    },
+    "MO": {
+      "name": "Missouri",
+      "slug": "missouri",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            1348,
+            0
+          ],
+          [
+            2696,
+            0.02
+          ],
+          [
+            4044,
+            0.025
+          ],
+          [
+            5392,
+            0.03
+          ],
+          [
+            6740,
+            0.035
+          ],
+          [
+            8088,
+            0.04
+          ],
+          [
+            9436,
+            0.045
+          ],
+          [
+            null,
+            0.047
+          ]
+        ]
+      },
+      "std": "federal",
+      "special": "mo",
+      "locals": [
+        {
+          "code": "kansascity",
+          "name": "Kansas City (1%)",
+          "rate": 0.01
+        },
+        {
+          "code": "stlouis",
+          "name": "St. Louis (1%)",
+          "rate": 0.01
+        }
+      ]
+    },
+    "MT": {
+      "name": "Montana",
+      "slug": "montana",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            47500,
+            0.047
+          ],
+          [
+            null,
+            0.0565
+          ]
+        ],
+        "married": [
+          [
+            95000,
+            0.047
+          ],
+          [
+            null,
+            0.0565
+          ]
+        ],
+        "head": [
+          [
+            71250,
+            0.047
+          ],
+          [
+            null,
+            0.0565
+          ]
+        ]
+      },
+      "std": "federal"
+    },
+    "NE": {
+      "name": "Nebraska",
+      "slug": "nebraska",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            4130,
+            0.0246
+          ],
+          [
+            24760,
+            0.0351
+          ],
+          [
+            null,
+            0.0455
+          ]
+        ],
+        "married": [
+          [
+            8260,
+            0.0246
+          ],
+          [
+            49520,
+            0.0351
+          ],
+          [
+            null,
+            0.0455
+          ]
+        ],
+        "head": [
+          [
+            7720,
+            0.0246
+          ],
+          [
+            39700,
+            0.0351
+          ],
+          [
+            null,
+            0.0455
+          ]
+        ]
+      },
+      "std": {
+        "single": 8850,
+        "married": 17700,
+        "head": 13000,
+        "separate": 8850
+      },
+      "credit": {
+        "single": 176,
+        "married": 352,
+        "head": 176,
+        "separate": 176
+      }
+    },
+    "NV": {
+      "name": "Nevada",
+      "slug": "nevada",
+      "asof": 2026,
+      "none": true
+    },
+    "NH": {
+      "name": "New Hampshire",
+      "slug": "new-hampshire",
+      "asof": 2026,
+      "none": true
+    },
+    "NJ": {
+      "name": "New Jersey",
+      "slug": "new-jersey",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            20000,
+            0.014
+          ],
+          [
+            35000,
+            0.0175
+          ],
+          [
+            40000,
+            0.035
+          ],
+          [
+            75000,
+            0.05525
+          ],
+          [
+            500000,
+            0.0637
+          ],
+          [
+            1000000,
+            0.0897
+          ],
+          [
+            null,
+            0.1075
+          ]
+        ],
+        "married": [
+          [
+            20000,
+            0.014
+          ],
+          [
+            50000,
+            0.0175
+          ],
+          [
+            70000,
+            0.0245
+          ],
+          [
+            80000,
+            0.035
+          ],
+          [
+            150000,
+            0.05525
+          ],
+          [
+            500000,
+            0.0637
+          ],
+          [
+            1000000,
+            0.0897
+          ],
+          [
+            null,
+            0.1075
+          ]
+        ],
+        "head": [
+          [
+            20000,
+            0.014
+          ],
+          [
+            50000,
+            0.0175
+          ],
+          [
+            70000,
+            0.0245
+          ],
+          [
+            80000,
+            0.035
+          ],
+          [
+            150000,
+            0.05525
+          ],
+          [
+            500000,
+            0.0637
+          ],
+          [
+            1000000,
+            0.0897
+          ],
+          [
+            null,
+            0.1075
+          ]
+        ]
+      },
+      "exemption": {
+        "single": 1000,
+        "married": 2000,
+        "head": 1000,
+        "separate": 1000
+      },
+      "payroll": [
+        {
+          "name": "NJ UI/WF/SWF",
+          "rate": 0.00425,
+          "cap": 44800
+        },
+        {
+          "name": "NJ SDI",
+          "rate": 0.0019,
+          "cap": 170700
+        },
+        {
+          "name": "NJ FLI",
+          "rate": 0.0023,
+          "cap": 170700
+        }
+      ]
+    },
+    "NM": {
+      "name": "New Mexico",
+      "slug": "new-mexico",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            5500,
+            0.015
+          ],
+          [
+            16500,
+            0.032
+          ],
+          [
+            33500,
+            0.043
+          ],
+          [
+            66500,
+            0.047
+          ],
+          [
+            210000,
+            0.049
+          ],
+          [
+            null,
+            0.059
+          ]
+        ],
+        "married": [
+          [
+            8000,
+            0.015
+          ],
+          [
+            25000,
+            0.032
+          ],
+          [
+            50000,
+            0.043
+          ],
+          [
+            100000,
+            0.047
+          ],
+          [
+            315000,
+            0.049
+          ],
+          [
+            null,
+            0.059
+          ]
+        ],
+        "head": [
+          [
+            8000,
+            0.015
+          ],
+          [
+            25000,
+            0.032
+          ],
+          [
+            50000,
+            0.043
+          ],
+          [
+            100000,
+            0.047
+          ],
+          [
+            315000,
+            0.049
+          ],
+          [
+            null,
+            0.059
+          ]
+        ]
+      },
+      "std": "federal"
+    },
+    "NY": {
+      "name": "New York",
+      "slug": "new-york",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            8500,
+            0.039
+          ],
+          [
+            11700,
+            0.044
+          ],
+          [
+            13900,
+            0.0515
+          ],
+          [
+            80650,
+            0.054
+          ],
+          [
+            215400,
+            0.059
+          ],
+          [
+            1077550,
+            0.0685
+          ],
+          [
+            5000000,
+            0.0965
+          ],
+          [
+            25000000,
+            0.103
+          ],
+          [
+            null,
+            0.109
+          ]
+        ],
+        "married": [
+          [
+            17150,
+            0.039
+          ],
+          [
+            23600,
+            0.044
+          ],
+          [
+            27900,
+            0.0515
+          ],
+          [
+            161550,
+            0.054
+          ],
+          [
+            323200,
+            0.059
+          ],
+          [
+            2155350,
+            0.0685
+          ],
+          [
+            5000000,
+            0.0965
+          ],
+          [
+            25000000,
+            0.103
+          ],
+          [
+            null,
+            0.109
+          ]
+        ],
+        "head": [
+          [
+            12800,
+            0.039
+          ],
+          [
+            17650,
+            0.044
+          ],
+          [
+            20900,
+            0.0515
+          ],
+          [
+            107650,
+            0.054
+          ],
+          [
+            269300,
+            0.059
+          ],
+          [
+            1616450,
+            0.0685
+          ],
+          [
+            5000000,
+            0.0965
+          ],
+          [
+            25000000,
+            0.103
+          ],
+          [
+            null,
+            0.109
+          ]
+        ]
+      },
+      "std": {
+        "single": 8000,
+        "married": 16050,
+        "head": 11200,
+        "separate": 8000
+      },
+      "payroll": [
+        {
+          "name": "NY PFL",
+          "rate": 0.00432,
+          "max": 420
+        },
+        {
+          "name": "NY SDI",
+          "rate": 0.005,
+          "max": 31.2
+        }
+      ],
+      "locals": [
+        {
+          "code": "nyc",
+          "name": "New York City",
+          "brackets": {
+            "single": [
+              [
+                12000,
+                0.03078
+              ],
+              [
+                25000,
+                0.03762
+              ],
+              [
+                50000,
+                0.03819
+              ],
+              [
+                null,
+                0.03876
+              ]
+            ],
+            "married": [
+              [
+                21600,
+                0.03078
+              ],
+              [
+                45000,
+                0.03762
+              ],
+              [
+                90000,
+                0.03819
+              ],
+              [
+                null,
+                0.03876
+              ]
+            ],
+            "head": [
+              [
+                14400,
+                0.03078
+              ],
+              [
+                30000,
+                0.03762
+              ],
+              [
+                60000,
+                0.03819
+              ],
+              [
+                null,
+                0.03876
+              ]
+            ]
+          }
+        },
+        {
+          "code": "yonkers",
+          "name": "Yonkers (16.75% of state tax)",
+          "pctOfState": 0.1675
+        }
+      ]
+    },
+    "NC": {
+      "name": "North Carolina",
+      "slug": "north-carolina",
+      "asof": 2026,
+      "rate": 0.0399,
+      "std": {
+        "single": 12750,
+        "married": 25500,
+        "head": 19125,
+        "separate": 12750
+      }
+    },
+    "ND": {
+      "name": "North Dakota",
+      "slug": "north-dakota",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            49575,
+            0
+          ],
+          [
+            250400,
+            0.0195
+          ],
+          [
+            null,
+            0.025
+          ]
+        ],
+        "married": [
+          [
+            82800,
+            0
+          ],
+          [
+            304850,
+            0.0195
+          ],
+          [
+            null,
+            0.025
+          ]
+        ],
+        "head": [
+          [
+            66400,
+            0
+          ],
+          [
+            277600,
+            0.0195
+          ],
+          [
+            null,
+            0.025
+          ]
+        ]
+      },
+      "std": "federal"
+    },
+    "OH": {
+      "name": "Ohio",
+      "slug": "ohio",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            26050,
+            0
+          ],
+          [
+            null,
+            0.0275
+          ]
+        ]
+      },
+      "special": "oh",
+      "locals": [
+        {
+          "code": "columbus",
+          "name": "Columbus (2.5%)",
+          "rate": 0.025
+        },
+        {
+          "code": "cleveland",
+          "name": "Cleveland (2.5%)",
+          "rate": 0.025
+        },
+        {
+          "code": "cincinnati",
+          "name": "Cincinnati (1.8%)",
+          "rate": 0.018
+        },
+        {
+          "code": "toledo",
+          "name": "Toledo (2.5%)",
+          "rate": 0.025
+        },
+        {
+          "code": "akron",
+          "name": "Akron (2.5%)",
+          "rate": 0.025
+        },
+        {
+          "code": "dayton",
+          "name": "Dayton (2.5%)",
+          "rate": 0.025
+        }
+      ],
+      "base_tax_above_threshold": 332,
+      "source": "https://tax.ohio.gov/individual/who-must-file/whats-new"
+    },
+    "OK": {
+      "name": "Oklahoma",
+      "slug": "oklahoma",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            3750,
+            0
+          ],
+          [
+            4900,
+            0.025
+          ],
+          [
+            7200,
+            0.035
+          ],
+          [
+            null,
+            0.045
+          ]
+        ],
+        "married": [
+          [
+            7500,
+            0
+          ],
+          [
+            9800,
+            0.025
+          ],
+          [
+            12200,
+            0.035
+          ],
+          [
+            null,
+            0.045
+          ]
+        ],
+        "head": [
+          [
+            7500,
+            0
+          ],
+          [
+            9800,
+            0.025
+          ],
+          [
+            12200,
+            0.035
+          ],
+          [
+            null,
+            0.045
+          ]
+        ]
+      },
+      "std": {
+        "single": 6350,
+        "married": 12700,
+        "head": 9350,
+        "separate": 6350
+      },
+      "exemption": {
+        "single": 1000,
+        "married": 2000,
+        "head": 1000,
+        "separate": 1000
+      }
+    },
+    "OR": {
+      "name": "Oregon",
+      "slug": "oregon",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            4550,
+            0.0475
+          ],
+          [
+            11400,
+            0.0675
+          ],
+          [
+            125000,
+            0.0875
+          ],
+          [
+            null,
+            0.099
+          ]
+        ],
+        "married": [
+          [
+            9100,
+            0.0475
+          ],
+          [
+            22800,
+            0.0675
+          ],
+          [
+            250000,
+            0.0875
+          ],
+          [
+            null,
+            0.099
+          ]
+        ]
+      },
+      "std": {
+        "single": 2910,
+        "married": 5820,
+        "head": 4685,
+        "separate": 2910
+      },
+      "credit": {
+        "single": 256,
+        "married": 512,
+        "head": 256,
+        "separate": 256
+      },
+      "fedDeduct": {
+        "cap": 8250,
+        "phaseStart": {
+          "single": 125000,
+          "married": 250000,
+          "head": 125000,
+          "separate": 125000
+        },
+        "phaseEnd": {
+          "single": 145000,
+          "married": 290000,
+          "head": 145000,
+          "separate": 145000
+        }
+      },
+      "payroll": [
+        {
+          "name": "OR transit tax",
+          "rate": 0.001
+        },
+        {
+          "name": "Paid Leave Oregon",
+          "rate": 0.006,
+          "cap": 184500
+        }
+      ],
+      "locals": [
+        {
+          "code": "portland",
+          "name": "Portland (Metro SHS + Multnomah PFA, over $125k)",
+          "brackets": {
+            "single": [
+              [
+                125000,
+                0
+              ],
+              [
+                250000,
+                0.025
+              ],
+              [
+                null,
+                0.04
+              ]
+            ],
+            "married": [
+              [
+                200000,
+                0
+              ],
+              [
+                400000,
+                0.025
+              ],
+              [
+                null,
+                0.04
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "PA": {
+      "name": "Pennsylvania",
+      "slug": "pennsylvania",
+      "asof": 2026,
+      "rate": 0.0307,
+      "payroll": [
+        {
+          "name": "PA UC",
+          "rate": 0.0007
+        }
+      ],
+      "localLabel": "Municipality (EIT)",
+      "locals": [
+        {
+          "code": "philadelphia",
+          "name": "Philadelphia (3.74%)",
+          "rate": 0.0374
+        },
+        {
+          "code": "pittsburgh",
+          "name": "Pittsburgh (3%)",
+          "rate": 0.03
+        },
+        {
+          "code": "scranton",
+          "name": "Scranton (3.4%)",
+          "rate": 0.034
+        },
+        {
+          "code": "reading",
+          "name": "Reading (3.6%)",
+          "rate": 0.036
+        },
+        {
+          "code": "allentown",
+          "name": "Allentown (1.975%)",
+          "rate": 0.01975
+        },
+        {
+          "code": "harrisburg",
+          "name": "Harrisburg (2%)",
+          "rate": 0.02
+        },
+        {
+          "code": "erie",
+          "name": "Erie (1.65%)",
+          "rate": 0.0165
+        },
+        {
+          "code": "other1",
+          "name": "Other PA municipality (1%)",
+          "rate": 0.01
+        }
+      ]
+    },
+    "RI": {
+      "name": "Rhode Island",
+      "slug": "rhode-island",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            82050,
+            0.0375
+          ],
+          [
+            186450,
+            0.0475
+          ],
+          [
+            null,
+            0.0599
+          ]
+        ]
+      },
+      "std": {
+        "single": 11200,
+        "married": 22400,
+        "head": 16800,
+        "separate": 11200
+      },
+      "exemption": {
+        "single": 5250,
+        "married": 10500,
+        "head": 5250,
+        "separate": 5250
+      },
+      "payroll": [
+        {
+          "name": "RI TDI",
+          "rate": 0.013,
+          "cap": 89200
+        }
+      ]
+    },
+    "SC": {
+      "name": "South Carolina",
+      "slug": "south-carolina",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            30000,
+            0.0199
+          ],
+          [
+            null,
+            0.0521
+          ]
+        ]
+      },
+      "special": "sc",
+      "sciad": {
+        "single": {
+          "amount": 15000,
+          "start": 40000,
+          "span": 55000
+        },
+        "married": {
+          "amount": 30000,
+          "start": 80000,
+          "span": 110000
+        },
+        "head": {
+          "amount": 22500,
+          "start": 60000,
+          "span": 82500
+        },
+        "separate": {
+          "amount": 15000,
+          "start": 40000,
+          "span": 55000
+        }
+      },
+      "withholdingNote": "From tax year 2026 South Carolina starts from federal AGI and allows the South Carolina Income Adjusted Deduction in place of the federal standard deduction: $15,000 single, $30,000 married filing jointly, $22,500 head of household, phased out between $40,000 and $95,000 of AGI ($80,000-$190,000 married, $60,000-$142,500 head of household)."
+    },
+    "SD": {
+      "name": "South Dakota",
+      "slug": "south-dakota",
+      "asof": 2026,
+      "none": true
+    },
+    "TN": {
+      "name": "Tennessee",
+      "slug": "tennessee",
+      "asof": 2026,
+      "none": true
+    },
+    "TX": {
+      "name": "Texas",
+      "slug": "texas",
+      "asof": 2026,
+      "none": true
+    },
+    "UT": {
+      "name": "Utah",
+      "slug": "utah",
+      "asof": 2026,
+      "rate": 0.0445,
+      "special": "ut"
+    },
+    "VT": {
+      "name": "Vermont",
+      "slug": "vermont",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            49400,
+            0.0335
+          ],
+          [
+            119700,
+            0.066
+          ],
+          [
+            249700,
+            0.076
+          ],
+          [
+            null,
+            0.0875
+          ]
+        ],
+        "married": [
+          [
+            82450,
+            0.0335
+          ],
+          [
+            199350,
+            0.066
+          ],
+          [
+            303850,
+            0.076
+          ],
+          [
+            null,
+            0.0875
+          ]
+        ],
+        "head": [
+          [
+            66200,
+            0.0335
+          ],
+          [
+            171000,
+            0.066
+          ],
+          [
+            276900,
+            0.076
+          ],
+          [
+            null,
+            0.0875
+          ]
+        ]
+      },
+      "std": {
+        "single": 7650,
+        "married": 15300,
+        "head": 11500,
+        "separate": 7650
+      },
+      "exemption": {
+        "single": 5300,
+        "married": 10600,
+        "head": 5300,
+        "separate": 5300
+      }
+    },
+    "VA": {
+      "name": "Virginia",
+      "slug": "virginia",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            3000,
+            0.02
+          ],
+          [
+            5000,
+            0.03
+          ],
+          [
+            17000,
+            0.05
+          ],
+          [
+            null,
+            0.0575
+          ]
+        ]
+      },
+      "std": {
+        "single": 8750,
+        "married": 17500,
+        "head": 8750,
+        "separate": 8750
+      },
+      "exemption": {
+        "single": 930,
+        "married": 1860,
+        "head": 930,
+        "separate": 930
+      }
+    },
+    "WA": {
+      "name": "Washington",
+      "slug": "washington",
+      "asof": 2026,
+      "none": true,
+      "payroll": [
+        {
+          "name": "WA Paid Leave",
+          "rate": 0.008072,
+          "cap": 184500
+        },
+        {
+          "name": "WA Cares",
+          "rate": 0.0058
+        }
+      ]
+    },
+    "WV": {
+      "name": "West Virginia",
+      "slug": "west-virginia",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            10000,
+            0.0211
+          ],
+          [
+            25000,
+            0.0281
+          ],
+          [
+            40000,
+            0.0316
+          ],
+          [
+            60000,
+            0.0422
+          ],
+          [
+            null,
+            0.0458
+          ]
+        ]
+      },
+      "exemption": {
+        "single": 2000,
+        "married": 4000,
+        "head": 2000,
+        "separate": 2000
+      }
+    },
+    "WI": {
+      "name": "Wisconsin",
+      "slug": "wisconsin",
+      "asof": 2026,
+      "brackets": {
+        "single": [
+          [
+            15110,
+            0.035
+          ],
+          [
+            51950,
+            0.044
+          ],
+          [
+            332720,
+            0.053
+          ],
+          [
+            null,
+            0.0765
+          ]
+        ],
+        "married": [
+          [
+            20150,
+            0.035
+          ],
+          [
+            69270,
+            0.044
+          ],
+          [
+            443590,
+            0.053
+          ],
+          [
+            null,
+            0.0765
+          ]
+        ]
+      },
+      "special": "wi",
+      "exemption": {
+        "single": 700,
+        "married": 1400,
+        "head": 700,
+        "separate": 700
+      },
+      "wiStd": {
+        "single": [
+          13960,
+          20150,
+          0.12
+        ],
+        "married": [
+          25840,
+          28850,
+          0.19778
+        ],
+        "head": [
+          13960,
+          20150,
+          0.22515
+        ]
+      }
+    },
+    "WY": {
+      "name": "Wyoming",
+      "slug": "wyoming",
+      "asof": 2026,
+      "none": true
+    }
+  }
+}

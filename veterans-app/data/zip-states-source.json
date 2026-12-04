@@ -1,0 +1,10 @@
+{
+  "source": "https://www.geonames.org/export/zip/",
+  "download": "https://download.geonames.org/export/zip/US.zip",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "attribution": "GeoNames postal codes, CC BY 3.0. Adapted to ZIP-to-state mapping for the 50 states and DC.",
+  "retrieved_on": "2026-12-03",
+  "zip_codes": 40977,
+  "note": "Retrieval date is not the age of the underlying data. Some recently assigned ZIPs, territories, and military addresses may be absent. ZIP codes do not determine local income-tax jurisdiction.",
+  "source_directory_modified": "2015-06-15; the retrieval date is not a postal-data update date."
+}
