@@ -17,6 +17,7 @@ To edit: `uv run marimo edit app.py`.
 ```powershell
 uv run python check_app.py
 uv run python check_finances.py
+uv run python check_expenses.py
 uv run python check_finances.py --live
 ```
 
@@ -25,28 +26,33 @@ No VA login, tax account, or API key is required.
 
 ## Use it
 
-1. In **Salary & taxes**, enter annual gross salary and annual deductions. Choose
-   a supported filing status. The breakdown shows traditional 401(k), payroll
-   health/HSA deductions, federal and Virginia income tax, Social Security,
-   Medicare, and annual/monthly take-home pay. Alternatively choose actual
-   monthly take-home pay for the budget.
-2. In **My budget**, select a VA rating and dependents or enter the actual award.
+1. In **Income & benefits**, enter annual gross salary and annual deductions
+   under Wages & taxes. Choose a supported filing status. The breakdown shows
+   pretax deductions, federal/Virginia income tax, FICA, and take-home pay.
+   Alternatively select actual monthly take-home pay for the budget.
+2. In the same tab, select a VA rating/dependents or enter the actual award.
 3. For housing, choose **Look up VA housing rate**. Enter the training campus ZIP,
-   eligibility tier, unrounded rate of pursuit, and payable days, confirm the
-   supported eligibility conditions, then submit. Online-only study uses VA's
-   national average without a ZIP. A full VA month has 30 payable days; a school
-   break has zero. Submit changes to apply them. Actual-payment entry remains
-   available for award exceptions and service outages.
-4. Enter additional take-home income and monthly living expenses. The budget
-   adds salary take-home, VA, GI Bill housing, and other income before subtracting
-   living costs. It shows remaining funds and an expense chart. Salary mode also
-   shows taxes, deductions, and total monthly allocation. Payroll deductions
-   are already removed from take-home pay; do not enter them again as expenses.
-5. Search the military discount directory by company, category, or verification.
+   eligibility tier, unrounded pursuit, and payable days, confirm the supported
+   eligibility conditions, then submit. Online-only study uses VA's national
+   average without a ZIP. Use 30 payable days for a full VA month and zero for a
+   break. Actual-payment entry remains available for exceptions and outages.
+4. Open **Expenses**. Enter standard Housing, Utilities, Food, Transportation,
+   and Insurance costs. For anything else, enter a name and monthly amount, then
+   click **Add additional expense**. Repeat to add subscriptions, loan payments,
+   pet care, or other personal categories. Each custom row has a Remove button.
+   To replace an entry, remove it and add the revised name/amount. Blank names
+   and invalid amounts are rejected. The chart combines repeated names while
+   retaining every row in the total. Removing one row leaves the others intact.
+5. Open **Budget** to see take-home pay plus benefits/additional income, total
+   living costs, remaining funds, and the expense chart. Changes update the
+   budget automatically. Payroll deductions are already removed from take-home
+   pay; do not enter those deductions again as expenses.
+6. Search the military discount directory by company, category, or verification.
    Confirm current terms and eligibility with the provider.
 
 All monetary inputs start at zero. Financial inputs are processed only for the
 current session and are not written to files, database records, logs, or commits.
+Custom expense rows are also session-only and start empty for a new session.
 Salary and deductions are never sent to an external tax API or AI service. Only
 the training ZIP goes to VA when an in-person housing lookup is submitted.
 
@@ -138,7 +144,7 @@ collected. ID.me/GOVX verification and purchases occur on their sites.
 - Other loan balances, rates, payments, and estimated payoff dates.
 
 For now, enter the full housing payment under Housing, and other loan payments
-under Transportation or Other expenses. Detailed loan tracking is not built yet.
+under Transportation or add a custom expense with its own name. Detailed loan tracking is not built yet.
 
 ## Deployment and reference maintenance
 
@@ -149,6 +155,6 @@ pending. The lockfile reuses coursework package versions and is validated with
 a fresh installation and a live Render deployment need separate verification.
 
 To update compensation, discounts, or taxes: review their linked official
-sources, update the reference values and dates, run both check scripts, and
+sources, update the reference values and dates, run all three check scripts, and
 commit the reviewed change. Do not relabel 2026 tax rules as a later year.
 Keep credentials in ignored local environment files, never in source control.
