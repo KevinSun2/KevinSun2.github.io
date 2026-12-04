@@ -1,8 +1,7 @@
 # Veteran Benefits & Savings
 
-A small Python and SQL app for veterans planning a monthly budget and finding public military discount programs.
-
-**Main question:** How do my VA compensation, expected GI Bill housing payment, and other income cover my monthly expenses?
+A Python, SQL, and marimo app that combines salary take-home, VA compensation,
+GI Bill housing, living costs, and public military discount programs.
 
 ## Run it
 
@@ -13,53 +12,143 @@ uv sync --frozen
 uv run marimo run app.py
 ```
 
-To edit the notebook, use `uv run marimo edit app.py`. To run the checks, use `uv run python check_app.py`.
+To edit: `uv run marimo edit app.py`.
 
-## What the first version does
+```powershell
+uv run python check_app.py
+uv run python check_finances.py
+uv run python check_finances.py --live
+```
 
-- Looks up ordinary basic VA compensation from the published 2027 table, effective December 1, 2026.
-- Handles spouse, zero to two dependent parents, and children under 18, including additional-child amounts.
-- Lets users enter their actual award instead when another adjustment applies.
-- Links to [VA's GI Bill Comparison Tool](https://www.va.gov/education/gi-bill-comparison-tool/). Users enter its housing estimate for the month they are budgeting. The app does not automatically import calculator results or calculate MHA from ZIP code.
-- Adds VA income, the entered housing payment, and other take-home income, then subtracts six expense categories and charts the expenses.
-- Searches 20 public military discount program summaries with category and verification filters. Each offer has its own source URL and review date. Users visit the provider to verify eligibility, see current terms, and redeem.
+The final command also queries VA's public service. Ordinary checks work offline.
+No VA login, tax account, or API key is required.
 
-All inputs start at zero. Personal inputs remain in the session. This version has no AI calls, login, personal-data storage, or API-key requirement.
+## Use it
 
-## Data and SQL
+1. In **Salary & taxes**, enter annual gross salary and annual deductions. Choose
+   a supported filing status. The breakdown shows traditional 401(k), payroll
+   health/HSA deductions, federal and Virginia income tax, Social Security,
+   Medicare, and annual/monthly take-home pay. Alternatively choose actual
+   monthly take-home pay for the budget.
+2. In **My budget**, select a VA rating and dependents or enter the actual award.
+3. For housing, choose **Look up VA housing rate**. Enter the training campus ZIP,
+   eligibility tier, unrounded rate of pursuit, and payable days, confirm the
+   supported eligibility conditions, then submit. Online-only study uses VA's
+   national average without a ZIP. A full VA month has 30 payable days; a school
+   break has zero. Submit changes to apply them. Actual-payment entry remains
+   available for award exceptions and service outages.
+4. Enter additional take-home income and monthly living expenses. The budget
+   adds salary take-home, VA, GI Bill housing, and other income before subtracting
+   living costs. It shows remaining funds and an expense chart. Salary mode also
+   shows taxes, deductions, and total monthly allocation. Payroll deductions
+   are already removed from take-home pay; do not enter them again as expenses.
+5. Search the military discount directory by company, category, or verification.
+   Confirm current terms and eligibility with the provider.
 
-The app builds a read-only SQLite database in memory from three CSV files:
+All monetary inputs start at zero. Financial inputs are processed only for the
+current session and are not written to files, database records, logs, or commits.
+Salary and deductions are never sent to an external tax API or AI service. Only
+the training ZIP goes to VA when an in-person housing lookup is submitted.
 
-| Table | One row represents | Source |
-|---|---|---|
-| compensation_rates | One combined rating and dependent configuration | VA basic compensation table |
-| child_additions | The additional monthly amount for one extra child under 18 at a rating | VA added-amounts table |
-| brands | One company listed in the directory | Discounts CSV |
-| categories | One directory category | Discounts CSV |
-| offers | One public military discount program | Provider page linked in each record |
+## Public data and limits
 
-Offers join to brands and categories by foreign keys. A parameterized SQL query searches company/offer text and filters categories and verification methods. Compensation is a parameterized lookup; the additional-child amount is added in Python. Monetary amounts use whole cents so sums do not lose pennies.
+### GI Bill housing: live VA data
 
-The import converts 396 basic-rate fields and 8 addition ratings to integers, and 107 dollar amounts to cents. No CSV rows are skipped. `INSERT OR IGNORE` reuses existing brand/category names; it does not discard offers.
+`housing.py` reads VA's public GI Bill Comparison Tool data service:
 
-## Sources and limits
+- `https://api.va.gov/v0/gi/calculator_constants`
+- `https://api.va.gov/v0/gi/zipcode_rates/{five-digit-school-zip}`
 
-- [VA compensation table](https://www.va.gov/disability/compensation-rates/veteran-rates/): 99 basic rows, including a zero-payment baseline, and 8 under-18 child additions. Reviewed December 3, 2026. The effective date is displayed in the app.
-- [VA GI Bill Comparison Tool](https://www.va.gov/education/gi-bill-comparison-tool/): external housing estimate; enter 0 for a break or another month without housing payments, and account for partial months in the entered figure.
-- `data/discounts.csv`: 20 short, manually reviewed public-program summaries, reviewed December 3, 2026. A source link is not an endorsement or a guarantee of a particular savings amount. Some providers require sign-in or verification to see the current offer.
+The standard post-2018 base is `mha_rate`; online-only housing uses half
+`AVGVABAH`. The result shows VA's data year, dataset publication date, and lookup
+date. Rates are fetched on form submission, not on every salary/expense change.
+Invalid ZIPs, network failures, or missing response fields produce an explanation
+and pause budget totals instead of silently assuming a housing payment.
 
-This is an independent student planning tool. Actual compensation can involve school-age adult children, special monthly compensation, Aid and Attendance, or other adjustments outside this basic lookup. Use the actual award amount for those situations. VA makes the final benefits determination.
+The estimate supports standard Chapter 33 college housing for veterans off
+active duty who first used benefits on/after January 1, 2018. It adjusts for
+eligibility tier, pursuit above half time rounded to the nearest tenth, and
+payable days in VA's 30-day month. Use actual award entry for protected rates,
+transferred benefits, overseas study, other training programs, or adjustments.
+Use the **training location**, not your home ZIP. VA determines the final award.
+See [VA housing rules](https://www.va.gov/education/benefit-rates/post-9-11-gi-bill-rates/)
+and [GI Bill Comparison Tool](https://www.va.gov/education/gi-bill-comparison-tool/).
+This is a public reference lookup; it does not import a personal VA account.
 
-## Update the reference data
+### Salary and taxes: 2026 Virginia
 
-1. Open the source linked above or in each offer row.
-2. Update the CSV values and review dates; keep the rate label and effective date consistent in `benefits.py` and `app.py`.
-3. Run `uv run python check_app.py` and compare changed compensation rows directly with the VA source before committing.
+`payroll.py` adapts the earlier coursework take-home-pay calculator. The small
+`data/tax-rules-2026.json` snapshot carries public rules originally used in that
+calculator and checked against linked IRS, SSA, and Virginia sources. No earlier
+paycheck records or personal inputs were copied. There is no runtime dependency
+on the earlier PaySums API.
 
-## Publish on Render
+Supported scope: one W-2 earner under 50, full-year Virginia residence/work,
+standard deduction, no itemized deductions, credits, special deductions, or
+additional taxable income. Joint filing assumes a non-earning spouse.
+Head-of-household eligibility must be met. Virginia exemptions cover self and,
+for joint filing, spouse; dependent exemptions are not included. Virginia's
+filing threshold is applied before its rate schedule. Tax estimates use rate
+schedules, not return tax-table bands or payroll withholding tables.
 
-The repository's root `render.yaml` points Render to this folder. Use a Render Blueprint from this repository, then review its proposed free web service. The build command is `uv sync --frozen --no-dev`; the start command runs marimo in read-only app mode on Render's assigned port. GitHub Pages serves the personal website and project introduction, not the Python application.
+Traditional 401(k) reduces income-tax wages but not FICA wages. Eligible
+cafeteria-plan health and HSA payroll deductions reduce both. HSA assumes
+full-year self-only eligibility with no employer or outside contributions; its
+limit must include all contributions. The app rejects excess deductions rather
+than capping them silently. Additional Medicare uses the annual filing-status
+threshold ($200,000 single/head, $250,000 joint); employer withholding uses
+$200,000 regardless of status, so a paycheck can differ.
 
-The checked-in `uv.lock` reuses the coursework's resolved package versions; it was validated with `uv lock --check --offline`. The application was tested in that coursework environment. A fresh installation and live Render deployment still need verification in an environment with package-registry access.
+VA disability compensation and GI Bill housing are excluded from taxable salary.
+Income-tax credits and individual circumstances can change actual tax. Monthly
+figures average annual estimates over 12 months and round to cents; independently
+rounded rows can differ by a cent. This is **2026**, not a 2027 tax projection.
+Tax-rule and compensation snapshots require review when the applicable year
+changes. Every rule source is linked in the app and JSON snapshot.
 
-After Render provides the app URL, add it to this project's introduction and the personal homepage. No API key is needed to deploy this version. `.env.example` reserves an optional future OpenRouter setting; real keys belong only in an ignored local `.env` or hosting environment variables.
+### Compensation and discount SQL
+
+`benefits.py` builds a read-only, in-memory SQLite database from three CSVs:
+
+| Table | One row represents |
+|---|---|
+| compensation_rates | A rating and dependent configuration |
+| child_additions | An additional child under 18 at a rating |
+| brands | A company in the discount directory |
+| categories | A directory category |
+| offers | A public discount program with source URL and review date |
+
+Compensation uses the [published VA table](https://www.va.gov/disability/compensation-rates/veteran-rates/):
+99 basic rows (including zero) and 8 child additions, effective December 1, 2026,
+reviewed December 3, 2026. It covers spouse, up to two dependent parents, and
+children under 18. Actual award entry handles other adjustments. This snapshot
+is not refreshed by the housing lookup.
+
+Offers join to brands/categories through foreign keys. Search/filter and
+compensation queries are parameterized. Import converts 396 basic-rate fields,
+8 addition ratings, and 107 dollar amounts; no CSV rows are skipped. Money is
+calculated in integer cents. Twenty public discount summaries carry provider
+links and review dates; private account pages and redemption codes are not
+collected. ID.me/GOVX verification and purchases occur on their sites.
+
+## Planned next
+
+- Mortgage principal, interest, escrow, HOA, and full housing cost.
+- Amortization and extra-payment comparisons.
+- Other loan balances, rates, payments, and estimated payoff dates.
+
+For now, enter the full housing payment under Housing, and other loan payments
+under Transportation or Other expenses. Detailed loan tracking is not built yet.
+
+## Deployment and reference maintenance
+
+The root `render.yaml` runs this folder as a Python web service. GitHub Pages
+serves the project introduction; an interactive hosted deployment is still
+pending. The lockfile reuses coursework package versions and is validated with
+`uv lock --check --offline`. Code/cell tests run in the coursework environment;
+a fresh installation and a live Render deployment need separate verification.
+
+To update compensation, discounts, or taxes: review their linked official
+sources, update the reference values and dates, run both check scripts, and
+commit the reviewed change. Do not relabel 2026 tax rules as a later year.
+Keep credentials in ignored local environment files, never in source control.
