@@ -19,10 +19,12 @@ def _():
                           reference_counts, search_offers, to_cents)
     from housing import HOUSING_SOURCE, fetch_housing_reference, housing_cents
     from payroll import FILING_STATUSES, TAX_RULES, monthly_cents, salary_estimate
+    from expenses import add_expense, combine_expenses, expense_error, remove_expense
     return (FILING_STATUSES, GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES,
             VA_SOURCE, alt, budget_totals, compensation_cents, dollars,
             fetch_housing_reference, housing_cents, html, mo, monthly_cents,
-            open_database, pl, reference_counts, salary_estimate, search_offers, to_cents)
+            open_database, pl, reference_counts, salary_estimate, search_offers, to_cents,
+            add_expense, combine_expenses, expense_error, remove_expense)
 
 
 @app.cell
@@ -112,11 +114,62 @@ def _(mo):
         "eligible": mo.ui.checkbox(value=False, label="I am an eligible Chapter 33 veteran, off active duty; first used benefits on/after Jan. 1, 2018"),
     }).form(submit_button_label="Get VA housing rate", clear_on_submit=False)
     other_income = mo.ui.number(start=0, step=0.01, value=0, label="Additional monthly take-home income, excluding pay above ($)")
-    expense_inputs = {}
-    for _category in ["Housing", "Utilities", "Food", "Transportation", "Insurance", "Other expenses"]:
-        expense_inputs[_category] = mo.ui.number(start=0, step=0.01, value=0, label=f"{_category} ($)")
-    return (award, children, expense_inputs, housing, housing_form, housing_mode,
+    return (award, children, housing, housing_form, housing_mode,
             income_mode, other_income, parents, rating, spouse)
+
+
+@app.cell
+def _(mo):
+    expense_inputs = {}
+    for _category in ["Housing", "Utilities", "Food", "Transportation", "Insurance"]:
+        expense_inputs[_category] = mo.ui.number(start=0, step=0.01, value=0, label=f"{_category} ($)")
+    return (expense_inputs,)
+
+
+@app.cell
+def _(mo):
+    get_custom_expenses, set_custom_expenses = mo.state([], allow_self_loops=True)
+    return get_custom_expenses, set_custom_expenses
+
+
+@app.cell
+def _(add_expense, expense_error, mo, remove_expense, set_custom_expenses):
+    def save_custom_expense(value):
+        if value is not None:
+            set_custom_expenses(lambda rows: add_expense(rows, value["name"], value["amount"]))
+
+    def delete_custom_expense(expense_id):
+        set_custom_expenses(lambda rows: remove_expense(rows, expense_id))
+
+    custom_expense_form = mo.ui.dictionary({
+        "name": mo.ui.text(value="", label="Expense name", placeholder="e.g., Pet care or Gym membership", full_width=True),
+        "amount": mo.ui.number(start=0, step=0.01, value=0, label="Monthly amount ($)"),
+    }).form(submit_button_label="Add additional expense", clear_on_submit=True,
+            validate=expense_error, on_change=save_custom_expense)
+    return custom_expense_form, delete_custom_expense, save_custom_expense
+
+
+@app.cell
+def _(delete_custom_expense, dollars, get_custom_expenses, html, mo):
+    _rows = []
+    for _expense in get_custom_expenses():
+        _remove = mo.ui.button(label="Remove", kind="neutral",
+                               on_click=lambda _, expense_id=_expense["id"]: delete_custom_expense(expense_id))
+        _rows.append(mo.hstack([
+            mo.Html(f"<span>{html.escape(_expense['name'])}</span>"),
+            mo.md(dollars(_expense["amount_cents"])), _remove,
+        ], wrap=True, justify="space-between"))
+    custom_expense_list = mo.vstack(_rows) if _rows else mo.md("No additional expenses yet. Add a name and monthly amount below.")
+    return (custom_expense_list,)
+
+
+@app.cell
+def _(combine_expenses, expense_inputs, get_custom_expenses):
+    monthly_expenses = combine_expenses(
+        {_name: _widget.value or 0 for _name, _widget in expense_inputs.items()},
+        get_custom_expenses(),
+    )
+    return (monthly_expenses,)
 
 
 @app.cell
@@ -142,19 +195,18 @@ def _(dollars, fetch_housing_reference, housing, housing_cents, housing_form, ho
 
 
 @app.cell
-def _(award, budget_totals, children, compensation_cents, database, expense_inputs,
-      housing_amount_cents, income_mode, other_income, parents, rating,
+def _(award, budget_totals, children, compensation_cents, database,
+      housing_amount_cents, income_mode, monthly_expenses, other_income, parents, rating,
       salary_income_cents, spouse):
     estimated_va = compensation_cents(database, rating.value, spouse.value, parents.value, int(children.value or 0))
     monthly_va = estimated_va / 100
     if income_mode.value == "Enter my award amount":
         monthly_va = award.value or 0
-    monthly_expenses = {_name: _widget.value or 0 for _name, _widget in expense_inputs.items()}
     monthly_totals = None
     if housing_amount_cents is not None and salary_income_cents is not None:
         monthly_totals = budget_totals(monthly_va, housing_amount_cents / 100,
                                        salary_income_cents / 100 + (other_income.value or 0), monthly_expenses)
-    return estimated_va, monthly_expenses, monthly_totals, monthly_va
+    return estimated_va, monthly_totals, monthly_va
 
 
 @app.cell
@@ -197,14 +249,14 @@ def _(database, html, mo, offer_category, offer_method, offer_search, search_off
 
 @app.cell(hide_code=True)
 def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay,
-      award, children, database, dollars, estimated_va, expense_chart, expense_inputs,
+      award, children, custom_expense_form, custom_expense_list, database, dollars, estimated_va, expense_chart, expense_inputs,
       filing, health, housing, housing_amount_cents, housing_form, housing_mode,
       housing_status, hsa, income_mode, matched_offers, mo, monthly_cents,
-      monthly_totals, monthly_va, offer_category, offer_method, offer_search,
+      monthly_expenses, monthly_totals, monthly_va, offer_category, offer_method, offer_search,
       offers_table, other_income, parents, pay_mode, payroll, payroll_summary,
       posttax, rating, reference_counts, retirement, salary, salary_income_cents, spouse):
     _salary_tab = mo.vstack([
-        mo.md("## Salary & taxes — 2026 Virginia\nEstimate a full year with one W-2 earner under 50, the standard deduction, and no tax credits or itemized deductions. Joint filing assumes a spouse with no other income; head-of-household eligibility must be met. Virginia exemptions cover yourself (and spouse for joint filing), with no dependent exemptions included."),
+        mo.md("## Wages & taxes — 2026 Virginia\nEstimate a full year with one W-2 earner under 50, the standard deduction, and no tax credits or itemized deductions. Joint filing assumes a spouse with no other income; head-of-household eligibility must be met. Virginia exemptions cover yourself (and spouse for joint filing), with no dependent exemptions included."),
         pay_mode, mo.hstack([salary, filing], wrap=True, justify="start"), retirement,
         mo.md("Traditional 401(k) reduces income taxes; it does not reduce Social Security or Medicare. Roth contributions belong in after-tax deductions."),
         health, hsa, posttax,
@@ -226,9 +278,7 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay
     _housing_controls = housing
     if housing_mode.value == "Look up VA housing rate":
         _housing_controls = mo.vstack([mo.md("Use the **training campus ZIP**, where you attend most classes. This supports standard Chapter 33 college housing for veterans first using benefits on/after January 1, 2018. Use actual payment for protected rates, transferred benefits, other programs, or award adjustments. Pursuit is credits divided by your school's full-time credits before rounding; VA pays housing only above 50% and rounds pursuit to the nearest tenth. Use **30 payable days for a full month**, fewer for a partial month, and **0 during breaks**."), housing_form])
-    _budget = mo.vstack([
-        mo.md("## Your monthly picture"), _picture,
-        mo.md("Set your salary in **Salary & taxes**. Enter benefits and living costs below."),
+    _benefits = mo.vstack([
         mo.md("## Your VA income"), income_mode,
         mo.hstack([rating, parents], wrap=True, justify="start"),
         mo.hstack([spouse, children], wrap=True, justify="start"),
@@ -237,8 +287,22 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay
         award if income_mode.value == "Enter my award amount" else mo.md(""),
         mo.md(f"## GI Bill housing\n[VA's Comparison Tool]({GI_BILL_TOOL}) · [Housing rules]({HOUSING_SOURCE})"),
         housing_mode, _housing_controls, housing_status, other_income,
-        mo.md("## Monthly living expenses\nInclude rent or the full mortgage payment under Housing for now. Include other loan payments under Transportation or Other expenses. Detailed mortgage and loan tracking is planned next."),
-        mo.vstack(list(expense_inputs.values())), expense_chart,
+    ], gap=1.5)
+    _income = mo.vstack([_salary_tab, mo.md("---"), _benefits], gap=2)
+    _expense_total_cents = sum(round(_amount * 100) for _amount in monthly_expenses.values())
+    _expenses = mo.vstack([
+        mo.md("## Monthly expenses\nKeep living costs here. Include rent or your full mortgage payment under Housing. Add named expenses for loan payments, subscriptions, pet care, or anything else. Payroll deductions are already removed from take-home pay."),
+        mo.stat(dollars(_expense_total_cents), label="Total monthly expenses"),
+        mo.vstack(list(expense_inputs.values())),
+        mo.md("### Your additional expenses"), custom_expense_list,
+        custom_expense_form,
+        mo.md("Add as many named expenses as you need. Remove a row to stop including it. Entries stay in this session; the budget and chart update automatically. Repeated names are combined in the chart, and every row still counts."),
+        expense_chart,
+    ], gap=1.5)
+    _budget = mo.vstack([
+        mo.md("## Your monthly picture"), _picture,
+        mo.md("Use **Income & benefits** for wages, taxes, VA compensation, and GI Bill housing. Use **Expenses** for your monthly costs and personalized expense rows."),
+        expense_chart,
     ], gap=1.5)
     _discounts = mo.vstack([
         mo.md("## Find military savings\nSearch public summaries; verify current terms and eligibility on the provider's site."),
@@ -260,9 +324,10 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, TAX_RULES, VA_SOURCE, actual_pay
 
     Planned next: mortgage payment breakdown, amortization, extra payments, and other loan balances.
     """)
-    mo.ui.tabs({"My budget": _budget, "Salary & taxes": _salary_tab,
+    app_tabs = mo.ui.tabs({"Budget": _budget, "Income & benefits": _income, "Expenses": _expenses,
                 "Military discounts": _discounts, "Sources & scope": _sources})
-    return
+    app_tabs
+    return (app_tabs,)
 
 
 if __name__ == "__main__":
