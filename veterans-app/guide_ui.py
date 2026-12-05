@@ -1,178 +1,220 @@
-"""Guided questions, local financial answers, review, and sourced offer links."""
+"""Session-only sidebar conversation for budget entries and public discounts."""
 
 import html
+import re
+from copy import deepcopy
+from decimal import Decimal
 
-from ai_guide import GOALS, GuideError, detect_goals, guide_step, local_step, selected_offers
-from guide_forms import (PAY_MODES, answer_widgets, batch_fields, merged_setup,
-                         review_rows, validate_answers, validate_frontend_answers)
+from ai_guide import GuideError, detect_goals, guide_step, local_step, selected_offers
 from benefits import dollars
-from locations import state_for_zip
+from guide_forms import EXPENSE_NAMES, PAY_MODES, VA_MODES, merged_setup, review_rows, validate_answers
+from locations import STATES, state_for_zip
 from payroll import monthly_cents, salary_estimate
 
 
+WELCOME = "I can estimate take-home pay, add VA benefits or expenses, and find military discounts. Where would you like to start?"
+PROMPTS = {
+    "pay_mode": "Should I calculate from your annual salary or use monthly take-home from a paystub? Reply salary or paystub.",
+    "salary": "What is your annual gross salary, before taxes?",
+    "location": "What five-digit home/work ZIP should I use for taxes? You can also enter a two-letter state code.",
+    "filing": "How do you file? Reply single, married jointly (one earner), or head of household.",
+    "retirement": "What percent of salary goes to your traditional 401(k)? Enter 0 if none.",
+    "health": "How much do you pay per year in pretax payroll health premiums? Enter 0 if none.",
+    "hsa": "How much goes into your eligible self-only HSA through payroll each year? Enter 0 if none.",
+    "posttax": "What are your annual after-tax payroll deductions? Enter 0 if none.",
+    "actual_pay": "How much take-home pay do you receive per month?",
+    "income_mode": "Should I use your monthly VA award or estimate from a disability rating? Reply award or rating.",
+    "award": "How much is your monthly VA disability award?",
+    "rating": "What is your combined VA disability rating, from 0% to 100% in steps of 10?",
+    "spouse": "Do you have a dependent spouse? Reply yes or no.",
+    "parents": "How many dependent parents should I include? Enter 0, 1, or 2.",
+    "children": "How many dependent children under 18 should I include?",
+    "housing": "How much GI Bill housing do you expect this month? Enter an amount or keep to retain your current housing setting.",
+    "other_income": "What other monthly take-home income should I include? Enter 0 if none.",
+}
+
+
 def initial_guide_state():
-    return {"answers": {}, "goals": [], "guided": True, "plan": None,
-            "error": "", "requests": 0, "applied": False, "pay_mode": None}
+    return {"history": [], "section": None, "steps": [], "answers": {}, "requests": 0}
+
+
+def fields(section, entries):
+    if section == "pay":
+        if entries.get("pay_mode") == PAY_MODES[1]:
+            return ["pay_mode", "actual_pay"]
+        return ["pay_mode", "salary", "location", "filing", "retirement", "health", "hsa", "posttax"]
+    if section == "benefits":
+        source = ["award"] if entries.get("income_mode") == VA_MODES[1] else ["rating", "spouse", "parents", "children"]
+        return ["income_mode", *source, "housing", "other_income"]
+    return EXPENSE_NAMES
+
+
+def progress(state):
+    entries = {}
+    for update in state["steps"]:
+        entries.update(update)
+    sequence = fields(state["section"], entries)
+    return entries, sequence[len(state["steps"])] if len(state["steps"]) < len(sequence) else None
+
+
+def question(field):
+    if field in EXPENSE_NAMES:
+        return f"How much do you spend on {field.lower()} per month? Enter 0 if none."
+    return PROMPTS[field]
+
+
+CHOICES = {
+    "pay_mode": {"salary": PAY_MODES[0], "annual salary": PAY_MODES[0], "paystub": PAY_MODES[1],
+                 "actual": PAY_MODES[1], "take-home": PAY_MODES[1]},
+    "income_mode": {"award": VA_MODES[1], "rating": VA_MODES[0]},
+    "filing": {"single": "single", "married": "married", "married jointly": "married",
+               "married filing jointly": "married", "head of household": "head"},
+    "spouse": {"yes": True, "no": False},
+}
+
+
+def parse_answer(field, message):
+    word = message.strip().casefold().rstrip(".!?").strip()
+    if field in CHOICES:
+        if word not in CHOICES[field]:
+            raise ValueError("Choose one of the options in the question.")
+        return {field: CHOICES[field][word]}
+    if field == "location":
+        if word.upper() in STATES:
+            return {"tax_zip": "", "tax_state_override": word.upper()}
+        state_for_zip(word)
+        return {"tax_zip": word, "tax_state_override": ""}
+    if field == "housing" and word == "keep":
+        return {}
+    is_percent = field in ("rating", "retirement")
+    is_count = field in ("parents", "children")
+    number = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]{1,2})?"
+    pattern = number + r"%?" if is_percent else (r"[0-9]+" if is_count else r"\$?\s*" + number + "k?")
+    if len(word) > 20 or not re.fullmatch(pattern, word):
+        raise ValueError("Enter one nonnegative number in the units asked for.")
+    value = Decimal(word.strip("$%k ").replace(",", "")) * (1000 if word.endswith("k") else 1)
+    if is_count or field == "rating":
+        choices = {"rating": range(0, 101, 10), "parents": range(3), "children": range(21)}
+        if value not in choices[field]:
+            raise ValueError("That value is outside the supported range.")
+        return {field: int(value)}
+    if is_percent and value > 100:
+        raise ValueError("Enter a percentage from 0 to 100.")
+    return {field: float(value)}
+
+
+def match_section(message):
+    if re.search(r"\b(pay|salary|wages|budget|paycheck|paystub|income|taxes)\b", message):
+        return "pay"
+    if re.search(r"\b(benefits?|disability|va|gi bill)\b", message):
+        return "benefits"
+    if re.search(r"\b(expense[s]?|costs|bills)\b", message):
+        return "expenses"
+    return None
 
 
 def guide_actions(connection, get_state, set_state, capture_inputs, set_defaults):
-    def refresh(state):
-        state["error"] = ""
-        if state["requests"] >= 20:
-            state["error"] = "The AI request limit for this session was reached. The local guide is available."
-            state["plan"], _ = local_step(connection, state["answers"], state["goals"], state["guided"])
-        else:
+    def recommend(state, goals):
+        try:
+            if state["requests"] >= 20:
+                raise GuideError("Session request limit reached.")
             state["requests"] += 1
-            try:
-                state["plan"], _ = guide_step(connection, state["answers"], state["goals"], state["guided"])
-            except GuideError as error:
-                state["error"] = str(error)
-                state["plan"], _ = local_step(connection, state["answers"], state["goals"], state["guided"])
-        set_state(state)
+            plan, _ = guide_step(connection, list(state["answers"]), goals, False)
+        except GuideError:
+            plan, _ = local_step(connection, list(state["answers"]), goals, False)
+        links = [(row["Company"], row["Source"]) for row in selected_offers(connection, plan["offer_ids"])]
+        message = f"{plan['source']} · {', '.join(goals)}. Check eligibility and current terms with each program."
+        return message, links
 
-    def start(value):
-        if value is None:
-            return
-        state = dict(get_state())
-        state["goals"] = detect_goals(value["request"], value["goals"])
-        state["guided"] = bool(value["guided"])
-        refresh(state)
-
-    def answer(section, value):
-        if value is None:
-            return
-        state = dict(get_state())
-        error = validate_answers(section, value)
+    def respond(state, message):
+        goals = detect_goals(re.sub(r"take[- ]home", "takehome", message, flags=re.I))
+        if goals:
+            reply, links = recommend(state, goals)
+            if state["section"]:
+                reply += "\n" + question(progress(state)[1])
+            return reply, links
+        section = state["section"]
+        if section is None:
+            section = match_section(message.casefold())
+            if section is None:
+                return "Try “estimate my pay”, “VA benefits”, “expenses”, or a spending need like sneakers or a vacation.", []
+            state["answers"].pop(section, None)
+            state.update(section=section, steps=[])
+            return question(progress(state)[1]), []
+        if message.casefold() == "back":
+            if state["steps"]:
+                state["steps"].pop()
+            return question(progress(state)[1]), []
+        _, field = progress(state)
+        try:
+            update = parse_answer(field, message)
+        except ValueError as error:
+            return f"{error}\n{question(field)}", []
+        state["steps"].append(update)
+        entries, next_field = progress(state)
+        if next_field:
+            return question(next_field), []
+        error = validate_answers(section, entries)
         if error:
-            state["error"] = error
-            set_state(state)
+            state["steps"].pop()
+            return f"{error} Type back to revise an earlier answer.\n{question(field)}", []
+        state["answers"][section] = entries
+        state.update(section=None, steps=[])
+        reply = "Your entries are ready below. Review and apply them, or start another section."
+        if section == "pay" and entries["pay_mode"] == PAY_MODES[0]:
+            location = state_for_zip(entries["tax_zip"], entries["tax_state_override"])
+            estimate = salary_estimate(entries["salary"], entries["filing"], entries["retirement"],
+                                       entries["health"], entries["hsa"], entries["posttax"], state_code=location)
+            reply = f"Estimated monthly take-home is {dollars(monthly_cents(estimate['net_cents']))}. " + reply
+        return reply, []
+
+    def send(value):
+        if not isinstance(value, str) or not value.strip():
             return
-        answers = dict(state["answers"])
-        answers[section] = dict(value)
-        state["answers"] = answers
-        state["applied"] = False
-        refresh(state)
+        state = deepcopy(get_state())
+        message = value.strip()
+        reply, links = respond(state, message)
+        state["history"].extend([("You", message, []), ("Assistant", reply, links)])
+        set_state(state)
 
     def apply(_=None):
-        state = dict(get_state())
-        if not state["answers"]:
-            return
-        try:
-            updated = merged_setup(capture_inputs(), state["answers"])
-        except ValueError as error:
-            state["error"] = str(error)
+        state = deepcopy(get_state())
+        if state["answers"]:
+            set_defaults(merged_setup(capture_inputs(), state["answers"]))
+            state["answers"] = {}
+            state["history"].append(("Assistant", "Applied your reviewed entries. Your totals are in Budget.", []))
             set_state(state)
-            return
-        set_defaults(updated)
-        state["applied"] = True
-        set_state(state)
 
-    def restart(_=None):
+    def reset(_=None):
         state = initial_guide_state()
         state["requests"] = get_state()["requests"]
         set_state(state)
 
-    def select_pay_mode(value):
-        if value not in PAY_MODES:
-            return
-        state = dict(get_state())
-        state["pay_mode"] = value
-        state["error"] = ""
-        set_state(state)
-
-    return {"start": start, "answer": answer, "apply": apply, "restart": restart,
-            "select_pay_mode": select_pay_mode}
+    return {"send": send, "apply": apply, "reset": reset}
 
 
-def guide_panel(mo, connection, state, actions, current):
-    start_form = batch_fields(mo, {
-        "request": mo.ui.text(value="", full_width=True, label="What are you planning?",
-                               placeholder="For example: a vacation and new sneakers"),
-        "goals": mo.ui.multiselect(options=list(GOALS), value=state["goals"], label="Spending categories (optional)"),
-        "guided": mo.ui.checkbox(value=state["guided"], label="Also guide me through my budget"),
-    }).form(submit_button_label="Start / update my guide", on_change=actions["start"])
-    parts = [
-        mo.md("## AI setup & savings guide\nTell me what you are planning, then answer a few questions about your budget. I can prepare entries for you to review and find relevant public military discount programs. You can also turn off budget questions and browse savings only."),
-        mo.md("Your shopping text is interpreted locally into the categories shown below. Only those category labels, completed-section names, and public program descriptions go to OpenRouter. Your financial answers, ZIP, and original text stay here. Confirm zero for amounts that do not apply; I will not invent amounts for you."),
-        start_form,
-    ]
-    controls = {"start_form": start_form, "answer_form": None, "apply_button": None, "pay_mode": None}
-    if state["plan"] is None:
-        return mo.vstack(parts, gap=1.5), controls
-    plan = state["plan"]
-    parts.append(mo.md("**Spending needs:** " + (", ".join(state["goals"]) or "Budget setup only")))
-    if state["error"]:
-        parts.append(mo.callout(mo.Html(html.escape(state["error"])), kind="warn"))
-    parts.append(mo.md("**" + plan["source"] + "**"))
-    parts.append(mo.Html("<p>" + html.escape(plan["question"]) + "</p>"))
-    section = plan["next_section"]
-    if section != "done":
-        defaults = dict(current)
-        if section in state["answers"]:
-            if section == "expenses":
-                defaults["expenses"] = state["answers"][section]
-            else:
-                defaults.update(state["answers"][section])
-        pay_mode = None
-        if section == "pay":
-            pay_mode = state.get("pay_mode") or defaults.get("pay_mode", PAY_MODES[0])
-            defaults["pay_mode"] = pay_mode
-            mode_control = mo.ui.dropdown(options=PAY_MODES, value=pay_mode, label="Pay source",
-                                           on_change=actions["select_pay_mode"])
-            controls["pay_mode"] = mode_control
-            parts.append(mode_control)
-            if pay_mode == PAY_MODES[0]:
-                parts.append(mo.md("Enter gross salary and deductions below. The app calculates taxes and take-home pay; no take-home amount is required."))
-        fields = answer_widgets(mo, section, defaults)
-
-        def submit_answers(value):
-            if value is None:
-                return
-            confirmed = dict(value)
-            if section == "pay":
-                confirmed["pay_mode"] = pay_mode
-            actions["answer"](section, confirmed)
-
-        answer_form = batch_fields(mo, fields).form(
-            submit_button_label="Confirm these entries & continue",
-            validate=lambda value: validate_frontend_answers(section, value, pay_mode),
-            on_change=submit_answers,
-        )
-        controls["answer_form"] = answer_form
-        if section == "benefits":
-            parts.append(mo.md("Housing here uses the actual/expected payment for the month. Use the VA ZIP lookup in **Income & benefits** if you need an estimate; you can change the housing source there after applying this draft."))
-        if section == "expenses":
-            parts.append(mo.md("These are monthly costs. Your existing additional expense rows will be kept; add more in **Expenses** whenever you need them."))
-        parts.append(answer_form)
+def guide_panel(mo, state, actions):
+    bubbles = []
+    for role, message, links in [("Assistant", WELCOME, []), *state["history"]]:
+        body = html.escape(message).replace("\n", "<br>")
+        for title, url in links:
+            body += f'<br><a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(title)}</a>'
+        margin = "margin-left:1.6rem" if role == "You" else "margin-right:1.4rem"
+        bubbles.append(f'<div style="{margin};border-inline-start:3px solid var(--border);padding:0.25rem 0.65rem;margin-block:0.55rem;overflow-wrap:anywhere"><small><strong>{role}</strong></small><div>{body}</div></div>')
+    transcript = mo.Html('<div role="log" aria-label="Budget conversation" style="display:flex;flex-direction:column-reverse;max-height:45vh;overflow:auto"><div>' + "".join(bubbles) + '</div></div>')
+    composer = mo.ui.text(label="Message", placeholder="Ask about pay, benefits or discounts", max_length=500, full_width=True).form(
+        submit_button_label="Send", clear_on_submit=True, on_change=actions["send"])
+    parts = [mo.md("## Budget assistant"), transcript, composer]
+    if state["section"]:
+        parts.append(mo.md("Type **back** to revise your previous answer."))
     rows = review_rows(state["answers"])
+    apply_button = None
     if rows:
-        pay = state["answers"].get("pay")
-        if pay and pay["pay_mode"] == PAY_MODES[0]:
-            tax_state = state_for_zip(pay["tax_zip"], pay["tax_state_override"]) if pay["salary"] else None
-            estimate = salary_estimate(pay["salary"], pay["filing"], pay["retirement"], pay["health"],
-                                       pay["hsa"], pay["posttax"], state_code=tax_state)
-            parts.append(mo.stat(dollars(monthly_cents(estimate["net_cents"])), label="Calculated monthly take-home estimate"))
-        parts.append(mo.md("### Review your confirmed entries\nApplying changes the matching budget fields. Other manual inputs and custom expenses are kept."))
-        parts.append(mo.ui.table(rows, selection=None, pagination=False, show_column_summaries=False))
-        apply_button = mo.ui.button(label="Apply reviewed entries to my budget", kind="success", on_click=actions["apply"])
-        controls["apply_button"] = apply_button
+        review = "".join(f'<li>{html.escape(row["Field"])}: <strong>{html.escape(row["Your confirmed entry"])}</strong></li>' for row in rows)
+        parts.append(mo.Html('<p><strong>Review budget entries</strong></p><ul>' + review + '</ul>'))
+        apply_button = mo.ui.button(label="Apply to my budget", kind="success", on_click=actions["apply"])
         parts.append(apply_button)
-    if state["applied"]:
-        parts.append(mo.callout(mo.md("Your reviewed entries are now in **Income & benefits** and **Expenses**. Open **Budget** to see the result. You can edit any field afterward."), kind="success"))
-    offers = selected_offers(connection, plan["offer_ids"])
-    if state["goals"]:
-        parts.append(mo.md("### Programs for your spending needs\nThese are sourced program links, not live prices or guaranteed savings. Check current terms, eligibility, and the final total on the provider's site."))
-        if not offers:
-            parts.append(mo.md("No matching program is loaded for these categories. Try another category or browse the Military discounts tab."))
-        for offer in offers:
-            title = html.escape(offer["Company"])
-            url = html.escape(offer["Source"], quote=True)
-            parts.append(mo.Html(
-                '<div style="border:1px solid #ccd8d3;border-radius:8px;padding:12px">'
-                f'<strong><a href="{url}" target="_blank" rel="noopener noreferrer">{title}</a></strong>'
-                f'<p>{html.escape(offer["Offer"])}</p>'
-                f'<p>Eligibility: {html.escape(offer["Eligibility"])}</p>'
-                f'<small>Verification: {html.escape(offer["Verification"])} | Reviewed {html.escape(offer["Checked"])}</small></div>'
-            ))
-    parts.append(mo.ui.button(label="Clear guide draft", on_click=actions["restart"]))
-    return mo.vstack(parts, gap=1.5), controls
+    if state["history"]:
+        parts.append(mo.ui.button(label="Clear chat and draft", on_click=actions["reset"]))
+    return mo.sidebar(parts, width="min(24rem, 90vw)"), {"composer": composer, "apply_button": apply_button}
+

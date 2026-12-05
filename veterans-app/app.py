@@ -62,7 +62,7 @@ def _(initial_guide_state, mo):
 
 @app.cell
 def _(mo):
-    get_active_tab, set_active_tab = mo.state("AI guide", allow_self_loops=True)
+    get_active_tab, set_active_tab = mo.state("Budget", allow_self_loops=True)
     return get_active_tab, set_active_tab
 
 
@@ -301,7 +301,7 @@ def _(database, html, mo, offer_category, offer_method, offer_search, search_off
 
 @app.cell
 def _(actual_pay, award, children, expense_inputs, filing, get_setup_defaults,
-      health, housing, housing_amount_cents, housing_form, housing_mode, hsa,
+      health, housing, housing_form, housing_mode, hsa,
       income_mode, other_income, parents, pay_mode, posttax, rating, retirement,
       salary, spouse, tax_state_override, tax_zip):
     def capture_setup_inputs():
@@ -319,8 +319,6 @@ def _(actual_pay, award, children, expense_inputs, filing, get_setup_defaults,
         for name, widget in expense_inputs.items():
             current["expenses"][name] = widget.value or 0
         current["housing_form"] = housing_form.value or get_setup_defaults().get("housing_form")
-        if housing_mode.value == "Look up VA housing rate" and housing_amount_cents is not None:
-            current["housing"] = housing_amount_cents / 100
         return current
     return (capture_setup_inputs,)
 
@@ -333,15 +331,14 @@ def _(capture_setup_inputs, database, get_guide_state, guide_actions, set_guide_
 
 
 @app.cell
-def _(assistant_actions, capture_setup_inputs, database, get_guide_state, guide_panel, mo):
-    assistant_panel, guide_controls = guide_panel(mo, database, get_guide_state(),
-                                                 assistant_actions, capture_setup_inputs())
+def _(assistant_actions, get_guide_state, guide_panel, mo):
+    assistant_panel, guide_controls = guide_panel(mo, get_guide_state(), assistant_actions)
+    assistant_panel
     return assistant_panel, guide_controls
 
 
 @app.cell(hide_code=True)
 def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE, ZIP_SOURCE, actual_pay,
-      assistant_panel,
       award, children, custom_expense_form, custom_expense_list, database, dollars, estimated_va, expense_chart, expense_inputs,
       filing, health, housing, housing_amount_cents, housing_form, housing_mode,
       housing_status, hsa, income_mode, matched_offers, mo, monthly_cents,
@@ -421,7 +418,7 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE
     - **Taxes:** Public federal/state reference rules reviewed {TAX_RULES['reviewed_on']}, adapted from our earlier take-home-pay calculator. Bundled base-estimate rules, not a live tax-record connection. State compilation: [paysums.com, 2026 tax tables](https://paysums.com/open-data/) (CC BY 4.0), with corrections and limitations in the project guide. State table year is shown with each estimate. Credits, local taxes, state payroll programs, and some phase-outs/adjustments are excluded.
     - **Tax ZIP lookup:** [GeoNames postal data](https://www.geonames.org/export/zip/) (CC BY 3.0), adapted to {ZIP_SOURCE["zip_codes"]:,} ZIP/state mappings and bundled locally. ZIPs select the state, not local tax jurisdiction. No tax ZIP or salary is sent to an outside service.
     - **Discounts:** {reference_counts(database)['offers']} public summaries with source links and review dates.
-    - **AI guide:** OpenRouter chooses a question section and ranks IDs from the public discount catalog. Only spending-category labels, completion labels, and public program text are sent. Financial answers and the original shopping text stay in this session. Every recommended link comes back from SQL, not from model-generated URLs. If AI is unavailable, the app labels the local guide clearly.
+    - **AI guide:** The sidebar asks budget questions locally. OpenRouter ranks IDs from the public discount catalog. Only spending-category labels, completion labels, and public program text are sent. Financial answers and the original shopping text stay in this session. Every recommended link comes back from SQL, not from model-generated URLs. If AI is unavailable, the app labels the local guide clearly.
 
     {_tax_links}
 
@@ -429,7 +426,7 @@ def _(GI_BILL_TOOL, HOUSING_SOURCE, RATE_LABEL, STATE_DATA, TAX_RULES, VA_SOURCE
 
     Planned next: mortgage payment breakdown, amortization, extra payments, and other loan balances.
     """)
-    app_tabs = mo.ui.tabs({"AI guide": assistant_panel, "Budget": _budget, "Income & benefits": _income, "Expenses": _expenses,
+    app_tabs = mo.ui.tabs({"Budget": _budget, "Income & benefits": _income, "Expenses": _expenses,
                 "Military discounts": _discounts, "Sources & scope": _sources},
                 value=get_active_tab(), on_change=set_active_tab)
     app_tabs

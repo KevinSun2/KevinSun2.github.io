@@ -47,9 +47,8 @@ responses. Requests still respect the teaching account's model/provider
 restrictions and require structured-output support with data collection denied.
 No restrictions are changed or bypassed. A missing key, restriction, timeout,
 or invalid response uses a clearly labeled local guide rather than pretending
-an AI call succeeded. AI calls happen only when a user starts/updates the guide
-or confirms a question, with a maximum of 20 attempts per session and bounded
-response length. Clearing the draft does not reset that count.
+an AI call succeeded. The sidebar requests AI rankings when a message matches a spending category.
+The session allows up to 20 attempts. Clearing the chat preserves that count.
 
 To verify the live connection using public reference metadata only:
 
@@ -57,52 +56,18 @@ To verify the live connection using public reference metadata only:
 uv run python check_guide.py --live
 ```
 
-## AI guide workflow
+## Use the budget assistant
 
-1. In **AI guide**, enter a spending need such as "a vacation and new sneakers".
-   The text is mapped locally to the displayed category labels. Optional category
-   selections handle words not recognized by the small local vocabulary.
-2. Leave **Also guide me through my budget** checked for the setup questions,
-   or uncheck it for discount links only. AI chooses the next unfinished section
-   and asks a short question. Existing manual entries prefill the local forms.
-3. Choose a pay source before filling the pay form. Salary mode asks only for
-   gross salary, tax settings, and deductions, and calculates a monthly take-home
-   preview after confirmation. Paystub mode asks only for known monthly take-home.
-   Internal field names are not displayed. Form validation converts dropdown
-   labels before checking the financial inputs.
-   Confirm your pay, benefits, and monthly expenses. Zero is a confirmed answer
-   only after you submit; the model never invents missing amounts. Guided housing
-   uses an expected/actual monthly payment; the full VA ZIP lookup remains in
-   Income & benefits. The forms enforce the same calculator limits.
-4. Review the table, then click **Apply reviewed entries to my budget**. Confirmed
-   answers fill the ordinary controls and flow through the existing Python/SQL
-   budget. Unrelated manual entries and custom expense rows are retained. You
-   can edit any ordinary control afterward. Clearing the guide draft does not
-   erase applied values. The selected tab stays selected as totals update.
-5. Follow the public program links selected for your needs. Travel includes
-   American Forces Travel, GOVX Travel, and the ID.me travel directory. Footwear
-   includes the sourced sneaker/footwear programs already in the directory.
-   These are program links, not real-time quotes, coupons, or guaranteed savings.
+Open the sidebar beside any calculator tab and send a message.
 
-The AI uses a custom system prompt and strict JSON output containing only
-`next_section`, `question`, and `offer_ids`. Python validates that the section
-is unfinished and every offer ID belongs to the retrieved candidate catalog.
-All clickable recommendation links are resolved with parameterized SQL; model-
-generated URLs are never used. Question text is escaped before rendering.
+- **Estimate my pay** starts a conversation about salary or a paystub. Salary mode asks for gross pay, location, filing status and deductions, then shows estimated monthly take-home. Paystub mode takes a monthly net amount.
+- **VA benefits** walks through an award amount or a disability rating. At the housing question, type **keep** to retain your current housing setting, including a campus ZIP lookup.
+- **Expenses** collects the standard monthly costs. Use the Expenses tab to add named costs.
+- **Find discounts for sneakers and a vacation** returns links from the military discount directory. You can ask while answering budget questions and resume where you left off.
 
-The outbound request contains only allowlisted spending-category labels,
-completed/pending section names, a question-mode flag, and public program
-metadata. **Salary, deductions, expense amounts/names, ZIPs, VA answers, the raw
-shopping text, and the key are never included in model messages.** The key is
-sent only as the authentication header to OpenRouter. Financial answers and
-review/application state stay in memory for the current session. Raw shopping
-text is not sent to AI; the visible labels show what the local mapper understood.
-API calls use standard-library HTTPS, so no extra SDK or dependency is needed.
+Reply **back** during a section to revise the previous answer. Review completed sections in the sidebar and click **Apply to my budget** to update the calculator. Clear chat and draft discards conversation history and pending entries. Applied amounts remain in the calculator.
 
-The controller handles question selection, local input validation, SQL retrieval,
-verified recommendations, and reviewed application. This is a bounded guided
-assistant; it does not browse private accounts, redeem offers, purchase anything,
-make tax determinations, or independently set financial amounts.
+The app interprets financial replies in session. For a discount request, OpenRouter receives recognized category labels, section completion labels and public catalog metadata. Python validates the returned offer IDs, then resolves their links through SQLite. When the provider is unavailable the chat identifies its local directory results.
 
 ## Use it
 

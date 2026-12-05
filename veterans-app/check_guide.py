@@ -12,7 +12,7 @@ from ai_guide import (GuideError, build_request, cover_spending_goals, detect_go
                       offer_candidates, selected_offers, validate_reply)
 from benefits import open_database
 from configure_ai import configure
-from guide_forms import merged_setup, validate_answers, validate_frontend_answers
+from guide_forms import merged_setup
 
 database = open_database()
 assert detect_goals("I am planning a vacation and new sneakers") == ["Travel", "Footwear"]
@@ -64,13 +64,6 @@ print("Key setup: ignore guard, key-only copying, and existing-key preservation 
 sent = []
 
 
-def submit_form(form, frontend):
-    # Exercise the same validation RPC the browser calls before submission.
-    # _update alone bypasses this step and missed the original dropdown bug.
-    error = form._validate(SimpleNamespace(value=frontend))
-    assert error is None, error
-    form._update(frontend)
-
 def fixture_client(request, key):
     sent.append(request)
     context = json.loads(request["messages"][1]["content"])
@@ -92,67 +85,61 @@ _, defaults = app.run()
 state_names = ["get_guide_state", "set_guide_state", "get_setup_defaults", "set_setup_defaults",
                "get_custom_expenses", "set_custom_expenses", "get_active_tab", "set_active_tab"]
 states = {name: defaults[name] for name in state_names}
-input_names = ["actual_pay", "filing", "health", "hsa", "pay_mode", "posttax", "retirement", "salary",
-               "tax_zip", "tax_state_override", "award", "children", "housing", "housing_form", "housing_mode",
-               "income_mode", "other_income", "parents", "rating", "spouse", "expense_inputs"]
-manual = {name: defaults[name] for name in input_names}
 defaults["save_custom_expense"]({"name": "Pet care", "amount": 25})
+assert defaults["app_tabs"].value == "Budget"
+assert "marimo-sidebar" in defaults["assistant_panel"].text
+
+
+def chat(controls, message):
+    form = controls["guide_controls"]["composer"]
+    assert form._validate(SimpleNamespace(value=message)) is None
+    form._update(message)
+
+
 with patch("guide_ui.guide_step", side_effect=fixture_step):
-    defaults["guide_controls"]["start_form"]._update({"request": "Vacation and sneakers. My private salary is 991234.", "goals": [], "guided": True})
-    _, pay = app.run(defs={**states, **manual})
-    assert states["get_guide_state"]()["plan"]["next_section"] == "pay"
-    assert "actual_pay" not in pay["guide_controls"]["answer_form"].element.elements
-    calls_before_switch = len(sent)
-    pay["guide_controls"]["pay_mode"]._update(["Enter actual take-home pay"])
-    _, stub_mode = app.run(defs={**states, **manual})
-    assert set(stub_mode["guide_controls"]["answer_form"].element.elements) == {"actual_pay"}
-    assert stub_mode["guide_controls"]["answer_form"]._validate(SimpleNamespace(value={"actual_pay": 4000})) is None
-    stub_mode["guide_controls"]["pay_mode"]._update(["Calculate from annual salary"])
-    _, pay = app.run(defs={**states, **manual})
-    assert len(sent) == calls_before_switch  # changing a form option does not make an AI call
-    submit_form(pay["guide_controls"]["answer_form"], {
-        "tax_zip": "22923",
-        "tax_state_override": ["Use ZIP result"], "filing": ["Single"], "salary": 80000,
-        "retirement": 5, "health": 1200, "hsa": 1000, "posttax": 0,
-    })
-    _, benefits = app.run(defs={**states, **manual})
-    assert states["get_guide_state"]()["plan"]["next_section"] == "benefits"
-    submit_form(benefits["guide_controls"]["answer_form"], {
-        "income_mode": ["Estimate from rating"], "rating": ["60"], "spouse": False,
-        "parents": ["0"], "children": 0, "award": 0, "housing": 1200, "other_income": 300,
-    })
-    _, expenses = app.run(defs={**states, **manual})
-    assert states["get_guide_state"]()["plan"]["next_section"] == "expenses"
-    submit_form(expenses["guide_controls"]["answer_form"], {"Housing": 1600, "Utilities": 100, "Food": 400, "Transportation": 150, "Insurance": 50})
-    _, reviewed = app.run(defs={**states, **manual})
-    assert states["get_guide_state"]()["plan"]["next_section"] == "done"
-    assert reviewed["salary"].value == 0  # draft did not silently change budget fields
+    for message in ("Estimate my take-home pay", "salary", "80k", "not a ZIP"):
+        chat(defaults, message)
+    assert "five-digit" in states["get_guide_state"]()["history"][-1][1]
+    chat(defaults, "Vacation and sneakers. My private salary is 991234.")
+    reply = states["get_guide_state"]()["history"][-1]
+    assert "AI guide" in reply[1] and "ZIP" in reply[1] and len(reply[2]) >= 2
+    for message in ("22923", "single", "4%", "back", "5%", "1200", "1000", "0"):
+        chat(defaults, message)
+    assert "4,751.08" in states["get_guide_state"]()["history"][-1][1]
+    for message in ("VA benefits", "rating", "60%", "no", "0", "0", "1200", "300",
+                    "Expenses", "1600", "100", "400", "150", "50"):
+        chat(defaults, message)
+    assert len(sent) == 1
+    _, reviewed = app.run(defs=states)
+    assert reviewed["salary"].value == 0
     reviewed["guide_controls"]["apply_button"]._update(None)
     _, applied = app.run(defs=states)
-    assert applied["salary"].value == 80000 and applied["tax_zip"].value == "22923"
-    assert applied["rating"].value == 60 and applied["housing"].value == 1200
-    assert applied["expense_inputs"]["Food"].value == 400
-    assert len(applied["get_custom_expenses"]()) == 1
     assert applied["monthly_totals"] == {"income_cents": 773776, "expense_cents": 232500, "remaining_cents": 541276}
-    applied["app_tabs"]._update("3")
-    _, selected_tab = app.run(defs=states)
-    assert selected_tab["app_tabs"].value == "Expenses"
-    selected_tab["assistant_actions"]["restart"]()
+    assert applied["tax_zip"].value == "22923" and len(applied["get_custom_expenses"]()) == 1
+    applied["app_tabs"]._update("2")
+    _, selected = app.run(defs=states)
+    assert selected["app_tabs"].value == "Expenses"
+    for message in ("pay", "paystub", "4000.25"):
+        chat(selected, message)
+    selected["assistant_actions"]["apply"]()
+    _, stub = app.run(defs=states)
+    assert stub["salary_income_cents"] == 400025 and stub["salary"].value == 80000
+    for message in ("VA benefits", "award", "950", "keep", "0"):
+        chat(stub, message)
+    answers = states["get_guide_state"]()["answers"]
+    result = merged_setup({"housing_mode": "Look up VA housing rate", "housing": 100}, answers)
+    assert result["housing_mode"] == "Look up VA housing rate" and result["housing"] == 100
+    stub["assistant_actions"]["reset"]()
     _, cleared = app.run(defs=states)
-    assert cleared["salary"].value == 80000  # clearing draft does not clear applied inputs
-for request in sent:
-    data = request["messages"][1]["content"]
-    for private_value in ("991234", "80000", "22923", "1200", "Pet care"):
-        assert private_value not in data
-print("Marimo: pay -> benefits -> expenses -> review -> explicit apply reaches the budget; custom expenses and selected tab persist. Financial answers stay local. PASS.")
+    assert cleared["get_guide_state"]()["history"] == [] and cleared["salary_income_cents"] == 400025
+assert all(value not in sent[0]["messages"][1]["content"] for value in ("991234", "80000", "22923", "1200", "Pet care", "vacation"))
+print("Sidebar chat, salary preview, correction, discount interruption, reviewed apply, custom expenses and draft clearing PASS.")
 
 with patch("guide_ui.guide_step", side_effect=GuideError("AI unavailable")):
-    cleared["guide_controls"]["start_form"]._update({"request": "vacation", "goals": [], "guided": False})
-    _, fallback = app.run(defs=states)
-    assert fallback["get_guide_state"]()["plan"]["source"] == "Local guide (AI unavailable)"
-    assert fallback["get_guide_state"]()["plan"]["next_section"] == "done"
-    assert len(fallback["get_guide_state"]()["plan"]["offer_ids"]) == 3
-print("Outage/missing-key path: explicitly labeled local guide; travel links remain available without completing a budget. PASS.")
+    chat(cleared, "vacation")
+    turn = cleared["get_guide_state"]()["history"][-1]
+    assert "Local guide" in turn[1] and len(turn[2]) == 3
+print("Missing-key fallback provides labeled travel links without a budget. PASS.")
 
 if "--live" in sys.argv:
     live, _ = guide_step(database, [], ["Travel", "Footwear"])
