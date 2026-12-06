@@ -166,6 +166,10 @@ def validate_reply(reply, payload, candidates):
     if reply["next_section"] not in allowed:
         raise GuideError("AI selected a completed or unknown section. The local guide is available.")
     question = reply["question"]
+    # A discount-only turn has no follow-up question. Some providers return
+    # an empty string here even when their ranked offer IDs are valid.
+    if allowed == ["done"] and isinstance(question, str) and not question.strip():
+        question = "Check current terms and eligibility on each program's website."
     if not isinstance(question, str) or not question.strip() or len(question) > 500:
         raise GuideError("AI returned an invalid question. The local guide is available.")
     if re.search(r"https?://|\$\s*\d|\d\s*%|sk-or-", question):

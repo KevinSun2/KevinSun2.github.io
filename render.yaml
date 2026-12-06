@@ -7,6 +7,8 @@ services:
     buildCommand: uv sync --frozen --no-dev
     startCommand: uv run --frozen marimo run app.py --host 0.0.0.0 --port $PORT --headless
     envVars:
+      - key: OPENROUTER_MODEL
+        value: deepseek/deepseek-v4.1-flash-1017
       - key: OPENROUTER_API_KEY
         sync: false
       - key: PYTHON_VERSION

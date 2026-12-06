@@ -32,6 +32,9 @@ assert payload["provider"]["data_collection"] == "deny"
 good = {"next_section": "benefits", "question": "Which VA benefits should we include?",
         "offer_ids": [candidates[0]["offer_id"]]}
 assert validate_reply(good, payload, candidates)["source"] == "AI guide"
+discount_payload = build_request([], ["Travel", "Footwear"], candidates, guided=False)
+discount_reply = {**good, "next_section": "done", "question": ""}
+assert validate_reply(discount_reply, discount_payload, candidates)["offer_ids"] == good["offer_ids"]
 for bad in ({**good, "next_section": "pay"}, {**good, "offer_ids": [999999]},
             {**good, "question": "Go to https://fake.example"}, {**good, "offer_ids": [True]},
             {**good, "salary": 10000}):
@@ -142,6 +145,6 @@ with patch("guide_ui.guide_step", side_effect=GuideError("AI unavailable")):
 print("Missing-key fallback provides labeled travel links without a budget. PASS.")
 
 if "--live" in sys.argv:
-    live, _ = guide_step(database, [], ["Travel", "Footwear"])
+    live, _ = guide_step(database, [], ["Travel", "Footwear"], guided=False)
     assert live["source"] == "AI guide" and live["offer_ids"]
-    print("Live OpenRouter: permitted model returned a validated question and verified offer IDs using public metadata only. PASS.")
+    print("Live OpenRouter: discount-only request returned verified offer IDs using public metadata only. PASS.")
